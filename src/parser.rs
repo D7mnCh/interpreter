@@ -87,9 +87,11 @@ enum ParseError {
 //     }
 // }
 
-// NOTE: bug if having an error at end of line and there's another line, self.get_line() is based on the other line
-// and not current line.
-// after line 1, get_lexeme_pos_current_line +1
+/*
+ BUG: bug if having an error at end of line and there's another line, self.get_line() is based on
+ the other line and not current line.
+ BUG: after line 1, get_lexeme_pos_current_line +1.
+*/
 impl ParseError {
     fn at_which_line(&self, token: &Token) -> String {
         let token_type = token.get_token_type();
@@ -161,7 +163,7 @@ impl Parser {
     }
 
     fn next_token(&mut self) -> Token {
-        // needed especially for REPL, e.g if missing ';' at "EOF", next_token() get called
+        // needed especially for REPL, e.g if missing ';' before "EOF", next_token() get called
         // at parse() for next tokens resulting out of bound indexing
         if !self.is_tokens_end() {
             self.current_token_indx += 1;
