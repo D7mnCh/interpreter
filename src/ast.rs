@@ -1,3 +1,4 @@
+// NOTE u forget to update this tree
 /*
 expression     → literal
                | unary
@@ -14,7 +15,7 @@ operator       → "==" | "!=" | "<" | "<=" | ">" | ">="
 use crate::scanner::Token;
 use std::fmt::Debug;
 
-// can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) varient, all will have the
+// can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) variant, all will have the
 //the same T value(and you don't want that)
 #[derive(Debug, Clone)]
 // Expr == primary rule from the grammar graph
@@ -38,7 +39,7 @@ pub enum Expr {
 }
 
 impl Expr {
-    // Constructors to simplfy and hide some details when creating an instance of Expr (e.g Box::new())
+    // Constructors to simplify and hide some details when creating an instance of Expr (e.g Box::new())
     pub fn num_liter(value: f32) -> Expr {
         Expr::NumLiter(value)
     }

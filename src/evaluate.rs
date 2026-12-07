@@ -68,10 +68,10 @@ impl LoxValue {
             - here you are using the variable ?
             - to evaluate the variable, i do need environment
             */
-            Expr::Identifier(token) => env.get_var_vlaue(token.get_lexeme()).cloned(),
+            Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
             Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
             Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
-            // need recusive cuz i need LoxType's varient, not an Expr
+            // need recursive cuz i need LoxType's variant, not an Expr
             Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
         };
     }
@@ -87,13 +87,13 @@ impl LoxValue {
         let right = LoxValue::evaluate(*right, &env)?;
 
         /*
-        i was checking l and r on a seperate function, and extract in another function
+        i was checking l and r on a separate function, and extract in another function
         that leads to unnessesery unreachable!() (cuz used two match expr), and the extraction
         function is useless cuz i did the extraction of enum's variant value in other function rather
         then in place (like what -.-)
         */
         match op {
-            // handle arithmitic operations
+            // handle arithmetic operations
             BinaryOp::Sub => match (left, right) {
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
                     Ok(LoxValue::Number(left - right))
@@ -245,7 +245,7 @@ impl Environment {
         self.variables.insert(String::from(var_name), expr);
     }
 
-    pub fn get_var_vlaue(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {
+    pub fn get_var_value(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {
         self.variables
             .get(var_name)
             .ok_or(RuntimeError::VariableUndeclared)

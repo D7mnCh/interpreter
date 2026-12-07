@@ -23,9 +23,9 @@ primary        → NUMBER | STRING | 'true' | 'false' | 'nil'
 /*
 TODO:
     - impl tests
-    - report error in place if doen't need context
+    - report error in place if doesn't need context
 NOTE
-    - error hanlding is kinda bad
+    - error handling is kinda bad
     - how do i get a bool or nil ?
 */
 
@@ -138,7 +138,7 @@ impl ParseError {
             ),
             Self::ExpectedEqualAfterIdentifier { found } => eprintln!(
                 "[Parse Error] {} Expected \"=\" after identifier, found \"{}\"\
-                NOTE: git it a value",
+                , NOTE: git it a value",
                 self.at_which_line(&found),
                 found.get_lexeme()
             ),

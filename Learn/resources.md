@@ -4,3 +4,5 @@
 - [rust impl of rust interpters until chapter 9](https://github.com/vladmonea/crusty_interpreter)
 - [Jonhoo impl of crafting interepters](https://github.com/jonhoo/lox)
 - [idiomatic rust interprter ?](https://rust-projects-write-an-interpreter.github.io)
+
+- Book Chapter 8: scope
