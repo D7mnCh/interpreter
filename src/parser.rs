@@ -1,12 +1,15 @@
 /*
+set of rules used by parser as valid langauge syntax, repsented as BNF
 program        → declaration* EOF ;
 declaration    → VarDecl
                | statement ;
 VarDecl        → 'var' IDENTIFIAR  '=' expressoin ';' ;
 statement      → exprStmt
                | printStmt
-               | reAssignment ;
-reAssignment    → IDENTIFIER '=' exprStmt ;
+               | reAssignment
+               | block;
+block          → '{' declaration* '}'
+reAssignment   → IDENTIFIER '=' exprStmt ;
 exprStmt       → expression ';' ;
 printStmt      → print expression ';' ;
 expression     → equality ;
@@ -29,8 +32,9 @@ NOTE
     - how do i get a bool or nil ?
 */
 
-use super::{
-    ast::{BinaryOp, Expr, Stmt, UnaryOp},
+use crate::{
+    ast::{expr::{BinaryOp, Expr, UnaryOp},
+    stmt::Stmt},
     scanner::{Token, TokenType},
 };
 
@@ -63,6 +67,7 @@ impl From<TokenType> for UnaryOp {
         match token_type {
             TokenType::Minus => UnaryOp::Neg,
             TokenType::Bang => UnaryOp::Not,
+            // BUG i cannot accept negative value although a do accept to have UnaryOp::Neg? (track)
             _ => panic!(
                 "caller should only convert to UnaryOp if token's is an unary operation variant"
             ),
@@ -71,12 +76,9 @@ impl From<TokenType> for UnaryOp {
 }
 
 enum ParseError {
-    ExpectedSemicolon { found: Token },
     ExpectedExpr { found: Token },
+    // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
-    ExpectedNum { found: Token },
-    ExpectedIdentifier { found: Token },
-    ExpectedEqualAfterIdentifier { found: Token },
 }
 
 // i think you can map the error to ParseError
@@ -108,13 +110,9 @@ impl ParseError {
 
     fn report(&self) {
         match self {
-            Self::ExpectedNum { found } => eprintln!(
-                "[Parse Error] {}: Expected a Number literal after expression, found \"{}\"",
-                self.at_which_line(&found),
-                found.get_lexeme()
-            ),
+
             Self::ExpectedToken { expected, found } => eprintln!(
-                "[Parse Error] {}: Expected '{}' after expression, found '{}'",
+                "[Parse Error] {}: Expected '{}', found '{}'",
                 self.at_which_line(&found),
                 expected.as_str(),
                 found.get_lexeme()
@@ -124,24 +122,8 @@ impl ParseError {
                 self.at_which_line(&found),
                 found.get_lexeme()
             ),
-            Self::ExpectedSemicolon { found } => {
-                eprintln!(
-                    "[Parse Error] line {}, Expected ';' after \"{}\" ",
-                    found.get_line(),
-                    found.get_lexeme()
-                )
-            }
-            Self::ExpectedIdentifier { found } => eprintln!(
-                "[Parse Error] {} Expected \"identifier\", found \"{}\"",
-                self.at_which_line(&found),
-                found.get_lexeme()
-            ),
-            Self::ExpectedEqualAfterIdentifier { found } => eprintln!(
-                "[Parse Error] {} Expected \"=\" after identifier, found \"{}\"\
-                , NOTE: git it a value",
-                self.at_which_line(&found),
-                found.get_lexeme()
-            ),
+
+
         }
     }
 }
@@ -191,23 +173,6 @@ impl Parser {
         false
     }
 
-    fn match_current_token_type_peek(&mut self, token_types: &[TokenType]) -> bool {
-        if self.is_tokens_end() {
-            return false;
-        }
-
-        let current_token_type = self.peek_current_token().get_token_type();
-
-        if token_types
-            .iter()
-            .any(|token_type| token_type == &current_token_type)
-        {
-            return true;
-        }
-
-        false
-    }
-
     fn peek_current_token(&self) -> Token {
         self.tokens[self.current_token_indx].clone()
     }
@@ -244,7 +209,8 @@ impl Parser {
 
     fn variable_declaration(&mut self) -> Result<Stmt, ParseError> {
         if !self.match_current_token_type_next(&[TokenType::Identifier]) {
-            return Err(ParseError::ExpectedIdentifier {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Identifier,
                 found: self.peek_current_token(),
             });
         }
@@ -252,7 +218,8 @@ impl Parser {
         let var_name = self.prev_token().get_lexeme().to_owned();
 
         if !self.match_current_token_type_next(&[TokenType::Equal]) {
-            return Err(ParseError::ExpectedEqualAfterIdentifier {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Equal,
                 found: self.peek_current_token(),
             });
         }
@@ -260,8 +227,9 @@ impl Parser {
         let expr = self.expression()?;
 
         if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedSemicolon {
-                found: self.prev_token(),
+            return Err(ParseError::ExpectedToken {
+                expected:TokenType::Semicolon,
+                found: self.peek_current_token(),
             });
         }
 
@@ -269,12 +237,12 @@ impl Parser {
     }
 
     fn statement(&mut self) -> Result<Stmt, ParseError> {
-        if self.match_current_token_type_peek(&[TokenType::Print]) {
-            self.next_token();
+        if self.match_current_token_type_next(&[TokenType::Print]) {
             return self.print_statement();
-        } else if self.match_current_token_type_peek(&[TokenType::Identifier]) {
-            self.next_token();
+        } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
             return self.re_assignment();
+        } else if self.match_current_token_type_next(&[TokenType::LeftBrace]) {
+            return self.block();
         }
 
         self.next_token();
@@ -285,7 +253,8 @@ impl Parser {
         let var_name = self.prev_token().get_lexeme().to_owned();
 
         if !self.match_current_token_type_next(&[TokenType::Equal]) {
-            return Err(ParseError::ExpectedEqualAfterIdentifier {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Equal,
                 found: self.peek_current_token(),
             });
         }
@@ -293,8 +262,9 @@ impl Parser {
         let expr = self.expression()?;
 
         if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedSemicolon {
-                found: self.prev_token(),
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
             });
         }
 
@@ -304,8 +274,9 @@ impl Parser {
     fn expression_statement(&mut self) -> Result<Stmt, ParseError> {
         let expr = self.expression()?;
         if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedSemicolon {
-                found: self.prev_token(),
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
             });
         }
 
@@ -315,12 +286,33 @@ impl Parser {
     fn print_statement(&mut self) -> Result<Stmt, ParseError> {
         let expr = self.expression()?;
         if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedSemicolon {
-                found: self.prev_token(),
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
             });
         }
 
         Ok(Stmt::Print(expr))
+    }
+
+    fn block(&mut self) -> Result<Stmt, ParseError> {
+        let mut stmts:Vec<Stmt> = Vec::new();
+
+        // self.is_token_end() to avoid INF loop
+        while !self.match_current_token_type_next(&[TokenType::RightBrace]) && !self.is_tokens_end() {
+            let stmt = self.declaration()?;
+            stmts.push(stmt);
+        };
+
+        if self.prev_token().get_token_type() != TokenType::RightBrace {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::RightBrace,
+                found: self.peek_current_token(),
+            });
+        }
+
+        Ok(Stmt::Block(stmts))
+
     }
 
     fn expression(&mut self) -> Result<Expr, ParseError> {
@@ -420,12 +412,14 @@ impl Parser {
             Ok(Expr::Nil)
         } else if self.match_current_token_type_next(&[TokenType::LeftParen]) {
             let expr = self.expression()?;
+
             if !self.match_current_token_type_next(&[TokenType::RightParen]) {
                 return Err(ParseError::ExpectedToken {
                     expected: TokenType::RightParen,
                     found: self.peek_current_token(),
                 });
             }
+
             Ok(Expr::grouping(expr))
             // did handle if trying to access of an undeclared variable at runtime
         } else if self.match_current_token_type_next(&[TokenType::Identifier]) {

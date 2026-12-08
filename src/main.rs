@@ -1,5 +1,5 @@
 use interpreter::{
-    ast::Stmt, evaluate::Environment, interpreter::Interpreter, parser::Parser, scanner::Scanner,
+    ast::stmt::Stmt, interpreter::Interpreter, parser::Parser, scanner::Scanner,
 };
 use std::{
     env, fs,
@@ -12,21 +12,20 @@ fn main() -> Result<()> {
     env should be at runtime without dropping, constructed before run (especially
     before run_prompt(REPL)) cuz env needs to live as long as the program
     */
-    let mut env = Environment::default();
     if args.len() == 1 {
-        run_prompt(&mut env);
+        run_prompt();
     } else if args.len() == 2 {
         if args[1] == "--help" {
-            println!("Usage: cargo run -- file.rlox");
+            println!("Usage: cargo run -- <file>.rlox");
         } else {
             let source = fs::read_to_string(args[1].clone())?;
-            run(source, &mut env);
+            run(source);
         }
     }
     Ok(())
 }
 
-fn run_prompt(mut env: &mut Environment) {
+fn run_prompt() {
     loop {
         let mut line = String::new();
         match io::stdin().read_line(&mut line) {
@@ -36,12 +35,12 @@ fn run_prompt(mut env: &mut Environment) {
                 break;
             }
 
-            Ok(_) => run(line, &mut env),
+            Ok(_) => run(line),
         }
     }
 }
 
-fn run(source: String, env: &mut Environment) {
+fn run(source: String) {
     let source_as_chars = &source.chars().collect::<Vec<char>>();
     let mut scanner = Scanner::new(&source_as_chars);
     let tokens = scanner.tokenize();
@@ -56,6 +55,6 @@ fn run(source: String, env: &mut Environment) {
     let stmts: Vec<Stmt> = parser.parse();
     println!("parser -> {:?}", stmts);
 
-    let mut interpreter = Interpreter::new(env);
+    let mut interpreter = Interpreter::new();
     interpreter.interpret(stmts);
 }

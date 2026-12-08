@@ -1,7 +1,6 @@
 // TODO: tests
 use std::collections::HashMap;
-
-use crate::ast::{BinaryOp, Expr, UnaryOp};
+use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
 
 pub enum RuntimeError {
     BinaryOpInvalidArithmticOpaeration,
@@ -63,9 +62,7 @@ impl LoxValue {
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
             /*
-            - remember evaluation
             - i handle variable declaration, so this part where i do use the variable's value
-            - here you are using the variable ?
             - to evaluate the variable, i do need environment
             */
             Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
@@ -234,10 +231,11 @@ impl LoxValue {
     }
 }
 
-#[derive(Default)]
-// envirnomet should use lox vvalue cuz its a runtime concept
+#[derive(Default, Clone)]
 pub struct Environment {
-    variables: HashMap<String, LoxValue>,
+    // envirnomet should use lox value cuz used in a runtime context
+    pub variables: HashMap<String, LoxValue>,
+    pub child_environment: Option<Box<Environment>>,
 }
 
 impl Environment {
@@ -248,12 +246,22 @@ impl Environment {
     pub fn get_var_value(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {
         self.variables
             .get(var_name)
+            .or_else(|| {
+                self.child_environment
+                    .as_ref()
+                    .and_then(|env| env.get_var_value(var_name).ok())
+            })
             .ok_or(RuntimeError::VariableUndeclared)
     }
 
     pub fn get_mut_var_value(&mut self, var_name: &str) -> Result<&mut LoxValue, RuntimeError> {
         self.variables
             .get_mut(var_name)
+            .or_else(|| {
+                self.child_environment
+                    .as_mut()
+                    .and_then(|env| env.get_mut_var_value(var_name).ok())
+            })
             .ok_or(RuntimeError::VariableUndeclared)
     }
 }

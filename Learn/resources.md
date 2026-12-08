@@ -5,4 +5,4 @@
 - [Jonhoo impl of crafting interepters](https://github.com/jonhoo/lox)
 - [idiomatic rust interprter ?](https://rust-projects-write-an-interpreter.github.io)
 
-- Book Chapter 8: scope
+- Book Chapter 9: Control Flow (title)

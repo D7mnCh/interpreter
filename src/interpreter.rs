@@ -1,19 +1,19 @@
 use crate::{
-    ast::Stmt,
+    ast::stmt::Stmt,
     evaluate::{Environment, LoxValue, RuntimeError},
 };
 
-pub struct Interpreter<'a> {
-    env: &'a mut Environment,
+pub struct Interpreter {
+    env: Environment,
 }
 
-impl<'a> Interpreter<'a> {
-    pub fn new(env: &'a mut Environment) -> Self {
-        Interpreter { env }
+impl Interpreter {
+    pub fn new() -> Self {
+        Interpreter { env: Environment::default() }
     }
 }
 
-impl<'a> Interpreter<'a> {
+impl Interpreter {
     // program rule
     pub fn interpret(&mut self, statements: Vec<Stmt>) {
         for statement in statements {
@@ -25,6 +25,16 @@ impl<'a> Interpreter<'a> {
         match stmt {
             Stmt::Expr(expr) => {
                 LoxValue::evaluate(expr, &self.env)?;
+                Ok(())
+            }
+
+            Stmt::Block(stmts) => {
+                let prev_env = self.env.clone();
+                self.env = Environment::default();
+
+                self.interpret(stmts);
+
+                self.env = prev_env;
                 Ok(())
             }
 
