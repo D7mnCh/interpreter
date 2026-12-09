@@ -3,23 +3,23 @@ set of rules used by parser as valid langauge syntax, repsented as BNF
 program        → declaration* EOF ;
 declaration    → VarDecl
                | statement ;
-VarDecl        → 'var' IDENTIFIAR  '=' expressoin ';' ;
-statement      → exprStmt
-               | printStmt
+VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
+statement      → printStmt
                | reAssignment
-               | block;
+               | block
+               | IfStmt ;
+IfStmt         → "if" expression statement ( "else" statment )? ;
 block          → '{' declaration* '}'
-reAssignment   → IDENTIFIER '=' exprStmt ;
-exprStmt       → expression ';' ;
+reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
 expression     → equality ;
-equality       → comparison ( ( '!=' | '==' ) comparison )* ;
-comparison     → term ( ( '>' | '>=' | '<' | '<=' ) term )* ;
+equality       → comparison ( ( "!=" | "==" ) comparison )* ;
+comparison     → term ( ( '>' | ">=" | '<' | "<=" ) term )* ;
 term           → factor ( ( '-' | '+' ) factor )* ;
 factor         → unary ( ( '/' | '*' ) unary )* ;
 unary          → ( '!' | '-' ) unary
                | primary ;
-primary        → NUMBER | STRING | 'true' | 'false' | 'nil'
+primary        → NUMBER | STRING | "true" | "false" | "nil"
                | '(' expression ')' | IDENTIFIAR ;
 */
 
@@ -79,21 +79,9 @@ enum ParseError {
     ExpectedExpr { found: Token },
     // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
+    InvalidStmt {token: Token},
 }
 
-// i think you can map the error to ParseError
-// impl From<ParseFloatError> for ParseError {
-//     fn from(_error: ParseFloatError) -> Self {
-//         // eprintln!("{_error}");
-//         Self::ExpectedNum
-//     }
-// }
-
-/*
- BUG: bug if having an error at end of line and there's another line, self.get_line() is based on
- the other line and not current line.
- BUG: after line 1, get_lexeme_pos_current_line +1.
-*/
 impl ParseError {
     fn at_which_line(&self, token: &Token) -> String {
         let token_type = token.get_token_type();
@@ -110,7 +98,6 @@ impl ParseError {
 
     fn report(&self) {
         match self {
-
             Self::ExpectedToken { expected, found } => eprintln!(
                 "[Parse Error] {}: Expected '{}', found '{}'",
                 self.at_which_line(&found),
@@ -122,8 +109,7 @@ impl ParseError {
                 self.at_which_line(&found),
                 found.get_lexeme()
             ),
-
-
+            Self::InvalidStmt{token} => eprintln!("[Parse Error] Invalid Statement at line {}", token.get_line()),
         }
     }
 }
@@ -173,6 +159,7 @@ impl Parser {
         false
     }
 
+    // NOTE shouldn't be &Token ?
     fn peek_current_token(&self) -> Token {
         self.tokens[self.current_token_indx].clone()
     }
@@ -190,6 +177,20 @@ impl Parser {
         true
     }
 
+        fn expr_stmt(&mut self) -> Result<Expr, ParseError> {
+            let expr = self.expr()?;
+
+            if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
+                return Err(ParseError::ExpectedToken {
+                    expected: TokenType::Semicolon,
+                    found: self.peek_current_token(),
+                });
+            }
+
+            Ok(expr)
+        }
+
+
     // TODO:
     // NOTE: need tracking
     fn pretty(&self) -> String {
@@ -204,7 +205,7 @@ impl Parser {
             return self.variable_declaration();
         }
 
-        self.statement()
+        self.stmt()
     }
 
     fn variable_declaration(&mut self) -> Result<Stmt, ParseError> {
@@ -224,29 +225,36 @@ impl Parser {
             });
         }
 
-        let expr = self.expression()?;
-
-        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedToken {
-                expected:TokenType::Semicolon,
-                found: self.peek_current_token(),
-            });
-        }
+        let expr = self.expr_stmt()?;
 
         Ok(Stmt::var_decl(var_name, expr))
     }
 
-    fn statement(&mut self) -> Result<Stmt, ParseError> {
+    fn stmt(&mut self) -> Result<Stmt, ParseError> {
         if self.match_current_token_type_next(&[TokenType::Print]) {
-            return self.print_statement();
+            return self.print_stmt();
         } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
             return self.re_assignment();
         } else if self.match_current_token_type_next(&[TokenType::LeftBrace]) {
             return self.block();
+        } else if self.match_current_token_type_next(&[TokenType::If]) {
+            return self.if_stmt();
         }
 
-        self.next_token();
-        self.expression_statement()
+        // NOTE i think this is unreachable
+        Err(ParseError::InvalidStmt {token: self.peek_current_token()})
+    }
+
+    fn if_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let expr = self.expr()?;
+        let stmt = self.stmt()?;
+
+        if self.match_current_token_type_next(&[TokenType::Else]){
+            let else_stmt = self.stmt()?;
+            return Ok(Stmt::r#if(expr, stmt, Some(else_stmt)))
+        }
+
+        Ok(Stmt::r#if(expr, stmt, None))
     }
 
     fn re_assignment(&mut self) -> Result<Stmt, ParseError> {
@@ -259,39 +267,13 @@ impl Parser {
             });
         }
 
-        let expr = self.expression()?;
-
-        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedToken {
-                expected: TokenType::Semicolon,
-                found: self.peek_current_token(),
-            });
-        }
+        let expr = self.expr_stmt()?;
 
         Ok(Stmt::re_assign(var_name, expr))
     }
 
-    fn expression_statement(&mut self) -> Result<Stmt, ParseError> {
-        let expr = self.expression()?;
-        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedToken {
-                expected: TokenType::Semicolon,
-                found: self.peek_current_token(),
-            });
-        }
-
-        Ok(Stmt::Expr(expr))
-    }
-
-    fn print_statement(&mut self) -> Result<Stmt, ParseError> {
-        let expr = self.expression()?;
-        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-            return Err(ParseError::ExpectedToken {
-                expected: TokenType::Semicolon,
-                found: self.peek_current_token(),
-            });
-        }
-
+    fn print_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let expr = self.expr_stmt()?;
         Ok(Stmt::Print(expr))
     }
 
@@ -315,7 +297,7 @@ impl Parser {
 
     }
 
-    fn expression(&mut self) -> Result<Expr, ParseError> {
+    fn expr(&mut self) -> Result<Expr, ParseError> {
         self.equality()
     }
 
@@ -411,15 +393,13 @@ impl Parser {
         } else if self.match_current_token_type_next(&[TokenType::Nil]) {
             Ok(Expr::Nil)
         } else if self.match_current_token_type_next(&[TokenType::LeftParen]) {
-            let expr = self.expression()?;
-
+            let expr = self.expr()?;
             if !self.match_current_token_type_next(&[TokenType::RightParen]) {
                 return Err(ParseError::ExpectedToken {
                     expected: TokenType::RightParen,
                     found: self.peek_current_token(),
                 });
             }
-
             Ok(Expr::grouping(expr))
             // did handle if trying to access of an undeclared variable at runtime
         } else if self.match_current_token_type_next(&[TokenType::Identifier]) {

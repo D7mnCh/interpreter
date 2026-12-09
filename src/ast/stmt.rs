@@ -2,22 +2,24 @@ use super::expr::Expr;
 use std::fmt::Debug;
 
 #[derive(Clone)]
+#[non_exhaustive]
 pub enum Stmt {
-    // exprStmt rule
-    Expr(Expr),
     Print(Expr),
     VarDecl { var_name: String, expr: Expr },
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
+    If {expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>>},
 }
 
 impl Stmt {
+    pub fn r#if(expr: Expr, stmt: Stmt, else_stmt: Option<Stmt>) -> Self{
+        match else_stmt {
+            Some(else_stmt) => Self::If{expr, stmt: Box::new(stmt), else_stmt: Some(Box::new(else_stmt))},
+            None => Self::If{expr, stmt: Box::new(stmt), else_stmt: None},
+        }
+    }
     pub fn block(stmts: Vec<Stmt>) -> Stmt{
         Self::Block(stmts)
-    }
-
-    pub fn expr(expr: Expr) -> Stmt {
-        Self::Expr(expr)
     }
 
     pub fn print(expr: Expr) -> Stmt {
@@ -37,8 +39,8 @@ impl Stmt {
 impl Debug for Stmt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Stmt::If{expr, stmt, else_stmt} => f.debug_tuple("if").field(&expr).field(&stmt).field(&else_stmt).finish(),
             Stmt::Block(stmt) => f.debug_tuple("block").field(&stmt).finish(),
-            Stmt::Expr(expr) => f.debug_tuple("Expr").field(&expr.pretty()).finish(),
             Stmt::Print(expr) => f.debug_tuple("Print").field(&expr.pretty()).finish(),
             Stmt::VarDecl { var_name, expr } => f
                 .debug_tuple("VarDecl")
@@ -50,6 +52,9 @@ impl Debug for Stmt {
                 .field(&var_name)
                 .field(&expr.pretty())
                 .finish(),
+            #[allow(unreachable_patterns)]
+            _ => todo!()
         }
+
     }
 }

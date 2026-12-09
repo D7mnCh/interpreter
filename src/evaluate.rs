@@ -1,4 +1,5 @@
 // TODO: tests
+
 use std::collections::HashMap;
 use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
 
@@ -13,6 +14,8 @@ pub enum RuntimeError {
     UnaryOpMustBeBool,
 
     VariableUndeclared,
+
+    InvalidIfCondition
 }
 
 impl RuntimeError {
@@ -36,6 +39,9 @@ impl RuntimeError {
             }
             RuntimeError::VariableUndeclared => {
                 println!("[Runtime Error]: Try of use of undeclared variable")
+            }
+            RuntimeError::InvalidIfCondition => {
+                println!("[Runtime Error]: Invalid if condition")
             }
         }
     }
@@ -61,14 +67,9 @@ impl LoxValue {
             Expr::StringLiter(liter) => Ok(LoxValue::String(liter)),
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
-            /*
-            - i handle variable declaration, so this part where i do use the variable's value
-            - to evaluate the variable, i do need environment
-            */
             Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
             Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
             Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
-            // need recursive cuz i need LoxType's variant, not an Expr
             Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
         };
     }

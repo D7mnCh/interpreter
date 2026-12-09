@@ -21,18 +21,19 @@ impl Interpreter {
         }
     }
 
+    fn execute_block(&mut self, statements: Vec<Stmt>) {
+        for statement in statements {
+            let _ = self.execute(statement).inspect_err(|why| why.report());
+        }
+    }
+
     fn execute(&mut self, stmt: Stmt) -> Result<(), RuntimeError> {
         match stmt {
-            Stmt::Expr(expr) => {
-                LoxValue::evaluate(expr, &self.env)?;
-                Ok(())
-            }
-
             Stmt::Block(stmts) => {
                 let prev_env = self.env.clone();
                 self.env = Environment::default();
 
-                self.interpret(stmts);
+                self.execute_block(stmts);
 
                 self.env = prev_env;
                 Ok(())
@@ -56,6 +57,22 @@ impl Interpreter {
                 *expr_old = expr;
                 Ok(())
             }
+
+            Stmt::If {expr, stmt, else_stmt} => {
+                let value = LoxValue::evaluate(expr, &self.env)?;
+                match value {
+                    LoxValue::Bool(true) => self.execute(*stmt)?,
+                    LoxValue::Bool(false) if let Some(stmt) = else_stmt => {
+                        self.execute(*stmt)?;
+                    }
+                    LoxValue::Bool(false) => (),
+                    _ => return Err(RuntimeError::InvalidIfCondition),
+                }
+
+                Ok(())
+            }
+            #[allow(unreachable_patterns)]
+            _ => todo!()
         }
     }
 }
