@@ -3,14 +3,9 @@ use crate::{
     evaluate::{Environment, LoxValue, RuntimeError},
 };
 
+#[derive(Default)]
 pub struct Interpreter {
     env: Environment,
-}
-
-impl Interpreter {
-    pub fn new() -> Self {
-        Interpreter { env: Environment::default() }
-    }
 }
 
 impl Interpreter {
@@ -21,21 +16,24 @@ impl Interpreter {
         }
     }
 
-    fn execute_block(&mut self, statements: Vec<Stmt>) {
-        for statement in statements {
-            let _ = self.execute(statement).inspect_err(|why| why.report());
-        }
-    }
-
     fn execute(&mut self, stmt: Stmt) -> Result<(), RuntimeError> {
         match stmt {
             Stmt::Block(stmts) => {
+                dbg!(&self.env);
+                // snapshot current env cuz self.env will be child env, after
+                // the block finish, the parent of self.env will be current env
+                // using prev_env.
+                // if it really nested, the child will be at the top(begin with him), and the
+                // grand parent will be all the way down the struct
                 let prev_env = self.env.clone();
-                self.env = Environment::default();
+                self.env = Environment::new_scope_enclosing(prev_env);
 
-                self.execute_block(stmts);
+                for stmt in stmts {
+                    let _ = self.execute(stmt).inspect_err(|why| why.report());
+                }
 
-                self.env = prev_env;
+                self.env = *self.env.enclosing.take().unwrap();
+
                 Ok(())
             }
 

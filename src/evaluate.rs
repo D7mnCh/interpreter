@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
 
+// TODO: give info for debug
 pub enum RuntimeError {
     BinaryOpInvalidArithmticOpaeration,
     BinaryOpInvalidComparison,
@@ -19,35 +20,34 @@ pub enum RuntimeError {
 }
 
 impl RuntimeError {
-    // TODO: expand error msg
     pub fn report(&self) {
         match self {
             RuntimeError::BinaryOpInvalidArithmticOpaeration => {
-                println!("[Runtime Error]: Invalid arithmetic operation")
+                eprintln!("[Runtime Error]: Invalid arithmetic operation")
             }
-            RuntimeError::BinaryOpDividedByZero => println!("[Runtime Error]: Diveded by zero"),
-            RuntimeError::UnaryOpInvalidNumber => println!("[Runtime Error]: Expected numbers"),
-            RuntimeError::UnaryOpMustBeBool => println!("[Runtime Error]: Expected bool"),
+            RuntimeError::BinaryOpDividedByZero => eprintln!("[Runtime Error]: Diveded by zero"),
+            RuntimeError::UnaryOpInvalidNumber => eprintln!("[Runtime Error]: Expected numbers"),
+            RuntimeError::UnaryOpMustBeBool => eprintln!("[Runtime Error]: Expected bool"),
             RuntimeError::BinaryOpMustBothBeBool => {
-                println!("[Runtime Error]: Expected both to be bool")
+                eprintln!("[Runtime Error]: Expected both to be bool")
             }
             RuntimeError::BinaryOpInvalidComparison => {
-                println!("[Runtime Error]: Invalid comparison")
+                eprintln!("[Runtime Error]: Invalid comparison")
             }
             RuntimeError::BinaryOpOperandsMustBeBool => {
-                println!("[Runtime Error]: Operands must evaluate to bool")
+                eprintln!("[Runtime Error]: Operands must evaluate to bool")
             }
             RuntimeError::VariableUndeclared => {
-                println!("[Runtime Error]: Try of use of undeclared variable")
+                eprintln!("[Runtime Error]: Try of use of undeclared variable")
             }
             RuntimeError::InvalidIfCondition => {
-                println!("[Runtime Error]: Invalid if condition")
+                eprintln!("[Runtime Error]: Invalid if condition")
             }
         }
     }
 }
 
-#[derive(Clone, PartialEq, PartialOrd)]
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub enum LoxValue {
     Number(f32),
     String(String),
@@ -232,34 +232,42 @@ impl LoxValue {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Debug, Default, Clone)]
 pub struct Environment {
     // envirnomet should use lox value cuz used in a runtime context
-    pub variables: HashMap<String, LoxValue>,
-    pub child_environment: Option<Box<Environment>>,
+    pub vars: HashMap<String, LoxValue>,
+    // child take ownership for a bit and then return it back after getted deconstructed
+    pub enclosing: Option<Box<Environment>>,
 }
 
 impl Environment {
+    pub fn new_scope_enclosing(enclosing: Environment) -> Self {
+        Self {
+            vars: HashMap::new(),
+            enclosing: Some(Box::new(enclosing))
+        }
+    }
+
     pub fn define_var(&mut self, var_name: &str, expr: LoxValue) {
-        self.variables.insert(String::from(var_name), expr);
+        self.vars.insert(String::from(var_name), expr);
     }
 
     pub fn get_var_value(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {
-        self.variables
+        self.vars
             .get(var_name)
             .or_else(|| {
-                self.child_environment
+                self.enclosing
                     .as_ref()
-                    .and_then(|env| env.get_var_value(var_name).ok())
+                    .and_then(|enclosing| enclosing.get_var_value(var_name).ok())
             })
             .ok_or(RuntimeError::VariableUndeclared)
     }
 
     pub fn get_mut_var_value(&mut self, var_name: &str) -> Result<&mut LoxValue, RuntimeError> {
-        self.variables
+        self.vars
             .get_mut(var_name)
             .or_else(|| {
-                self.child_environment
+                self.enclosing
                     .as_mut()
                     .and_then(|env| env.get_mut_var_value(var_name).ok())
             })

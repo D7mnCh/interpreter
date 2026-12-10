@@ -12,7 +12,9 @@ IfStmt         → "if" expression statement ( "else" statment )? ;
 block          → '{' declaration* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
-expression     → equality ;
+expression     → logical_or ;
+logical_or     → logical_and ( "||" logical_and )* ;
+logical_and    → equality ("&&" equality)* ;
 equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison     → term ( ( '>' | ">=" | '<' | "<=" ) term )* ;
 term           → factor ( ( '-' | '+' ) factor )* ;
@@ -25,6 +27,7 @@ primary        → NUMBER | STRING | "true" | "false" | "nil"
 
 /*
 TODO:
+    - impl logical_or logical_and in parser
     - impl tests
     - report error in place if doesn't need context
 NOTE
@@ -75,6 +78,7 @@ impl From<TokenType> for UnaryOp {
     }
 }
 
+#[derive(Debug)]
 enum ParseError {
     ExpectedExpr { found: Token },
     // NOTE maybe turn this variant into multiple one for custom msgs?
@@ -298,72 +302,91 @@ impl Parser {
     }
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
-        self.equality()
+        self.logical_or()
+    }
+
+    fn logical_or(&mut self) -> Result<Expr, ParseError> {
+        // left side get change on each iter
+        let mut left = self.logical_and()?;
+
+        while self.match_current_token_type_next(&[TokenType::Or]) {
+            // don't build op yourself, or debugging later will be hell
+            let op = self.prev_token().get_token_type().into();
+            let right = self.logical_and()?;
+            left = Expr::binary(left, op, right);
+        }
+
+        Ok(left)
+    }
+
+    fn logical_and(&mut self) -> Result<Expr, ParseError> {
+        let mut left = self.equality()?;
+
+        while self.match_current_token_type_next(&[TokenType::And]) {
+            let op = self.prev_token().get_token_type().into();
+            let right = self.equality()?;
+            left = Expr::binary(left, op, right);
+        }
+
+        Ok(left)
     }
 
     fn equality(&mut self) -> Result<Expr, ParseError> {
         // expr could be only left-side, or be a binary expr
-        let mut expr = self.comparison();
+        let mut left = self.comparison()?;
 
         // (...)* maps to while loop
         while self.match_current_token_type_next(&[TokenType::BangEqual, TokenType::EqualEqual]) {
-            let left = expr?;
             let op = self.prev_token().get_token_type().into();
             let right = self.comparison()?;
-
-            expr = Ok(Expr::binary(left, op, right));
+            left = Expr::binary(left, op, right);
         }
 
-        expr
+        Ok(left)
     }
 
     fn comparison(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.term();
+        let mut left = self.term()?;
 
         while self.match_current_token_type_next(&[
             TokenType::Greater,
             TokenType::GreaterEqual,
             TokenType::Less,
             TokenType::LessEqual,
-            TokenType::And,
-            TokenType::Or,
         ]) {
-            let left = expr?;
             let op = self.prev_token().get_token_type().into();
             let right = self.term()?;
 
-            expr = Ok(Expr::binary(left, op, right));
+            left = Expr::binary(left, op, right);
         }
 
-        expr
+        Ok(left)
     }
 
     fn term(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.factor();
+        let mut left = self.factor()?;
 
         while self.match_current_token_type_next(&[TokenType::Minus, TokenType::Plus]) {
-            let left = expr?;
             let op = self.prev_token().get_token_type().into();
             let right = self.factor()?;
 
-            expr = Ok(Expr::binary(left, op, right));
+            left = Expr::binary(left, op, right);
         }
 
-        expr
+        Ok( left )
     }
 
     fn factor(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.unary();
+        let mut left = self.unary()?;
 
         while self.match_current_token_type_next(&[TokenType::Slash, TokenType::Asterisk]) {
-            let left = expr?;
             let op = self.prev_token().get_token_type().into();
             let right = self.unary();
 
-            expr = Ok(Expr::binary(left, op, right?));
+            left = Expr::binary(left, op, right?);
         }
 
-        expr
+        Ok(left)
     }
     fn unary(&mut self) -> Result<Expr, ParseError> {
         // first match if it an unary op or a priamry (need a method?)

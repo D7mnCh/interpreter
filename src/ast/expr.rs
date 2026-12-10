@@ -132,8 +132,8 @@ impl BinaryOp {
             Self::Ge => ">=",
             Self::EqEq => "==",
             Self::Ne => "!=",
-            Self::And => "and",
-            Self::Or => "or",
+            Self::And => "&&",
+            Self::Or => "||",
         }
     }
 }

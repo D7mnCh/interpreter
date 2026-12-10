@@ -45,16 +45,16 @@ fn run(source: String) {
     let mut scanner = Scanner::new(&source_as_chars);
     let tokens = scanner.tokenize();
 
-    let token_types_dbg: Vec<&str> = tokens
-        .iter()
-        .map(|token| token.get_token_type().as_str())
-        .collect();
-    println!("tokens -> {token_types_dbg:?}");
-
+    // let token_types_dbg: Vec<&str> = tokens
+    //     .iter()
+    //     .map(|token| token.get_token_type().as_str())
+    //     .collect();
+    // println!("tokens -> {token_types_dbg:?}");
+    //
     let mut parser = Parser::new(tokens);
     let stmts: Vec<Stmt> = parser.parse();
-    println!("parser -> {:?}", stmts);
+    // println!("parser -> {:#?}", stmts);
 
-    let mut interpreter = Interpreter::new();
+    let mut interpreter = Interpreter::default();
     interpreter.interpret(stmts);
 }

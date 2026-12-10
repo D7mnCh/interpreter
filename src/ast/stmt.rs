@@ -2,7 +2,6 @@ use super::expr::Expr;
 use std::fmt::Debug;
 
 #[derive(Clone)]
-#[non_exhaustive]
 pub enum Stmt {
     Print(Expr),
     VarDecl { var_name: String, expr: Expr },
