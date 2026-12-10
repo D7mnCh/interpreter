@@ -12,15 +12,8 @@ pub enum Expr {
     // Identifier(Token) used to get the value of that ident from that Token
     Identifier(Token),
     Nil,
-    Unary {
-        op: UnaryOp,
-        right: Box<Expr>,
-    },
-    Binary {
-        left: Box<Expr>,
-        op: BinaryOp,
-        right: Box<Expr>,
-    },
+    Unary { op: UnaryOp, right: Box<Expr> },
+    Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
     Grouping(Box<Expr>), /* ( ) */
 }
 
@@ -47,17 +40,10 @@ impl Expr {
     }
 
     pub fn binary(left: Expr, op: BinaryOp, right: Expr) -> Expr {
-        Expr::Binary {
-            right: right.into(),
-            op,
-            left: left.into(),
-        }
+        Expr::Binary { right: right.into(), op, left: left.into() }
     }
     pub fn unary(op: UnaryOp, right: Expr) -> Expr {
-        Expr::Unary {
-            right: right.into(),
-            op,
-        }
+        Expr::Unary { right: right.into(), op }
     }
     pub fn grouping(expr: Expr) -> Expr {
         Expr::Grouping(expr.into())
@@ -81,7 +67,9 @@ impl Expr {
                     left = left.pretty()
                 )
             }
-            Expr::Unary { right, op } => format!("({1} {0})", right.pretty(), op.as_str()),
+            Expr::Unary { right, op } => {
+                format!("({1} {0})", right.pretty(), op.as_str())
+            }
             Expr::Grouping(expr) => format!("(group {})", expr.pretty()),
         }
     }
@@ -148,11 +136,7 @@ fn creating_an_exprs() {
 
     // (/ (group (+ 1 1)) 2) -> (1 + 1) / 2
     let expr_2 = Expr::binary(
-        Expr::grouping(Expr::binary(
-            Expr::num_liter(1.),
-            BinaryOp::Add,
-            Expr::num_liter(1.),
-        )),
+        Expr::grouping(Expr::binary(Expr::num_liter(1.), BinaryOp::Add, Expr::num_liter(1.))),
         BinaryOp::Div,
         Expr::num_liter(2.),
     );

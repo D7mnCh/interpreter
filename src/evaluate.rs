@@ -1,7 +1,7 @@
 // TODO: tests
 
-use std::collections::HashMap;
 use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
+use std::collections::HashMap;
 
 // TODO: give info for debug
 pub enum RuntimeError {
@@ -16,7 +16,7 @@ pub enum RuntimeError {
 
     VariableUndeclared,
 
-    InvalidIfCondition
+    InvalidIfCondition,
 }
 
 impl RuntimeError {
@@ -25,9 +25,15 @@ impl RuntimeError {
             RuntimeError::BinaryOpInvalidArithmticOpaeration => {
                 eprintln!("[Runtime Error]: Invalid arithmetic operation")
             }
-            RuntimeError::BinaryOpDividedByZero => eprintln!("[Runtime Error]: Diveded by zero"),
-            RuntimeError::UnaryOpInvalidNumber => eprintln!("[Runtime Error]: Expected numbers"),
-            RuntimeError::UnaryOpMustBeBool => eprintln!("[Runtime Error]: Expected bool"),
+            RuntimeError::BinaryOpDividedByZero => {
+                eprintln!("[Runtime Error]: Diveded by zero")
+            }
+            RuntimeError::UnaryOpInvalidNumber => {
+                eprintln!("[Runtime Error]: Expected numbers")
+            }
+            RuntimeError::UnaryOpMustBeBool => {
+                eprintln!("[Runtime Error]: Expected bool")
+            }
             RuntimeError::BinaryOpMustBothBeBool => {
                 eprintln!("[Runtime Error]: Expected both to be bool")
             }
@@ -96,13 +102,17 @@ impl LoxValue {
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
                     Ok(LoxValue::Number(left - right))
                 }
-                _ => return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration),
+                _ => {
+                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                }
             },
             BinaryOp::Mul => match (left, right) {
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
                     Ok(LoxValue::Number(left * right))
                 }
-                _ => return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration),
+                _ => {
+                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                }
             },
 
             BinaryOp::Div => match (left, right) {
@@ -112,7 +122,9 @@ impl LoxValue {
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
                     Ok(LoxValue::Number(left / right))
                 }
-                _ => return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration),
+                _ => {
+                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                }
             },
             BinaryOp::Add => match (left, right) {
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
@@ -121,7 +133,9 @@ impl LoxValue {
                 (LoxValue::String(left), LoxValue::String(right)) => {
                     Ok(LoxValue::String(left + &right))
                 }
-                _ => return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration),
+                _ => {
+                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                }
             },
 
             // handle comparison operations
@@ -242,10 +256,7 @@ pub struct Environment {
 
 impl Environment {
     pub fn new_scope_enclosing(enclosing: Environment) -> Self {
-        Self {
-            vars: HashMap::new(),
-            enclosing: Some(Box::new(enclosing))
-        }
+        Self { vars: HashMap::new(), enclosing: Some(Box::new(enclosing)) }
     }
 
     pub fn define_var(&mut self, var_name: &str, expr: LoxValue) {
@@ -256,9 +267,7 @@ impl Environment {
         self.vars
             .get(var_name)
             .or_else(|| {
-                self.enclosing
-                    .as_ref()
-                    .and_then(|enclosing| enclosing.get_var_value(var_name).ok())
+                self.enclosing.as_ref().and_then(|enclosing| enclosing.get_var_value(var_name).ok())
             })
             .ok_or(RuntimeError::VariableUndeclared)
     }
@@ -267,9 +276,7 @@ impl Environment {
         self.vars
             .get_mut(var_name)
             .or_else(|| {
-                self.enclosing
-                    .as_mut()
-                    .and_then(|env| env.get_mut_var_value(var_name).ok())
+                self.enclosing.as_mut().and_then(|env| env.get_mut_var_value(var_name).ok())
             })
             .ok_or(RuntimeError::VariableUndeclared)
     }

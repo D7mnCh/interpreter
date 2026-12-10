@@ -215,9 +215,8 @@ impl<'a> Scanner<'a> {
             let _ = self.next_char();
         }
 
-        let lexeme: String = self.source[self.start_lexeme_indx..self.current_char_indx]
-            .iter()
-            .collect();
+        let lexeme: String =
+            self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
 
         let keywords: HashMap<String, TokenType> = HashMap::from([
             ("end".to_string(), TokenType::End),
@@ -292,16 +291,12 @@ impl<'a> Scanner<'a> {
                 // trim that string first(remove both ")
                 let begin_string = self.start_lexeme_indx + 1;
                 let end_string = self.current_char_indx - 1;
-                self.source[begin_string..end_string]
-                    .iter()
-                    .collect::<String>()
-                    .trim()
-                    .to_string()
+                self.source[begin_string..end_string].iter().collect::<String>().trim().to_string()
             }
 
-            TokenType::Number => self.source[self.start_lexeme_indx..self.current_char_indx]
-                .iter()
-                .collect(),
+            TokenType::Number => {
+                self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect()
+            }
 
             // NOTE other token types e.g identifiers are getting there values at parsing stage even
             //at RuntimeTime stage other then scanning stage
@@ -369,17 +364,11 @@ impl<'a> Scanner<'a> {
                 }
             };
 
-            let lexeme = self.source[self.start_lexeme_indx..self.current_char_indx]
-                .iter()
-                .collect();
+            let lexeme =
+                self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
             let literal = self.get_literal(&token_type);
-            let token = Token::new(
-                token_type,
-                lexeme,
-                literal,
-                self.line,
-                self.lexeme_pos_current_line,
-            );
+            let token =
+                Token::new(token_type, lexeme, literal, self.line, self.lexeme_pos_current_line);
             self.tokens.push(token);
         }
 
@@ -417,13 +406,7 @@ impl Token {
         line: usize,
         lexeme_pos_current_line: usize,
     ) -> Self {
-        Self {
-            token_type,
-            lexeme,
-            literal,
-            line,
-            lexeme_pos_current_line,
-        }
+        Self { token_type, lexeme, literal, line, lexeme_pos_current_line }
     }
 
     pub fn get_token_type(&self) -> TokenType {

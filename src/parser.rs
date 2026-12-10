@@ -36,8 +36,10 @@ NOTE
 */
 
 use crate::{
-    ast::{expr::{BinaryOp, Expr, UnaryOp},
-    stmt::Stmt},
+    ast::{
+        expr::{BinaryOp, Expr, UnaryOp},
+        stmt::Stmt,
+    },
     scanner::{Token, TokenType},
 };
 
@@ -83,7 +85,7 @@ enum ParseError {
     ExpectedExpr { found: Token },
     // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
-    InvalidStmt {token: Token},
+    InvalidStmt { token: Token },
 }
 
 impl ParseError {
@@ -92,11 +94,7 @@ impl ParseError {
         if token_type == TokenType::Eof {
             format!("Line {} at end", token.get_line(),)
         } else {
-            format!(
-                "Line [{}:{}]",
-                token.get_line(),
-                token.get_lexeme_pos_current_line(),
-            )
+            format!("Line [{}:{}]", token.get_line(), token.get_lexeme_pos_current_line(),)
         }
     }
 
@@ -113,7 +111,9 @@ impl ParseError {
                 self.at_which_line(&found),
                 found.get_lexeme()
             ),
-            Self::InvalidStmt{token} => eprintln!("[Parse Error] Invalid Statement at line {}", token.get_line()),
+            Self::InvalidStmt { token } => {
+                eprintln!("[Parse Error] Invalid Statement at line {}", token.get_line())
+            }
         }
     }
 }
@@ -127,11 +127,7 @@ pub struct Parser {
 // parser utils
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Parser {
-        Self {
-            tokens,
-            parse_errors: Vec::new(),
-            current_token_indx: 0,
-        }
+        Self { tokens, parse_errors: Vec::new(), current_token_indx: 0 }
     }
 
     fn next_token(&mut self) -> Token {
@@ -152,10 +148,7 @@ impl Parser {
 
         let current_token_type = self.peek_current_token().get_token_type();
 
-        if token_types
-            .iter()
-            .any(|token_type| token_type == &current_token_type)
-        {
+        if token_types.iter().any(|token_type| token_type == &current_token_type) {
             self.next_token();
             return true;
         }
@@ -181,19 +174,18 @@ impl Parser {
         true
     }
 
-        fn expr_stmt(&mut self) -> Result<Expr, ParseError> {
-            let expr = self.expr()?;
+    fn expr_stmt(&mut self) -> Result<Expr, ParseError> {
+        let expr = self.expr()?;
 
-            if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
-                return Err(ParseError::ExpectedToken {
-                    expected: TokenType::Semicolon,
-                    found: self.peek_current_token(),
-                });
-            }
-
-            Ok(expr)
+        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
+            });
         }
 
+        Ok(expr)
+    }
 
     // TODO:
     // NOTE: need tracking
@@ -246,16 +238,16 @@ impl Parser {
         }
 
         // NOTE i think this is unreachable
-        Err(ParseError::InvalidStmt {token: self.peek_current_token()})
+        Err(ParseError::InvalidStmt { token: self.peek_current_token() })
     }
 
     fn if_stmt(&mut self) -> Result<Stmt, ParseError> {
         let expr = self.expr()?;
         let stmt = self.stmt()?;
 
-        if self.match_current_token_type_next(&[TokenType::Else]){
+        if self.match_current_token_type_next(&[TokenType::Else]) {
             let else_stmt = self.stmt()?;
-            return Ok(Stmt::r#if(expr, stmt, Some(else_stmt)))
+            return Ok(Stmt::r#if(expr, stmt, Some(else_stmt)));
         }
 
         Ok(Stmt::r#if(expr, stmt, None))
@@ -282,13 +274,14 @@ impl Parser {
     }
 
     fn block(&mut self) -> Result<Stmt, ParseError> {
-        let mut stmts:Vec<Stmt> = Vec::new();
+        let mut stmts: Vec<Stmt> = Vec::new();
 
         // self.is_token_end() to avoid INF loop
-        while !self.match_current_token_type_next(&[TokenType::RightBrace]) && !self.is_tokens_end() {
+        while !self.match_current_token_type_next(&[TokenType::RightBrace]) && !self.is_tokens_end()
+        {
             let stmt = self.declaration()?;
             stmts.push(stmt);
-        };
+        }
 
         if self.prev_token().get_token_type() != TokenType::RightBrace {
             return Err(ParseError::ExpectedToken {
@@ -298,7 +291,6 @@ impl Parser {
         }
 
         Ok(Stmt::Block(stmts))
-
     }
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
@@ -373,7 +365,7 @@ impl Parser {
             left = Expr::binary(left, op, right);
         }
 
-        Ok( left )
+        Ok(left)
     }
 
     fn factor(&mut self) -> Result<Expr, ParseError> {
@@ -429,9 +421,7 @@ impl Parser {
             let token = self.prev_token();
             Ok(Expr::ident(token))
         } else {
-            Err(ParseError::ExpectedExpr {
-                found: self.peek_current_token(),
-            })
+            Err(ParseError::ExpectedExpr { found: self.peek_current_token() })
         };
     }
 

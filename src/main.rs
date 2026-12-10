@@ -1,6 +1,4 @@
-use interpreter::{
-    ast::stmt::Stmt, interpreter::Interpreter, parser::Parser, scanner::Scanner,
-};
+use interpreter::{ast::stmt::Stmt, interpreter::Interpreter, parser::Parser, scanner::Scanner};
 use std::{
     env, fs,
     io::{self, Result},

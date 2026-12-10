@@ -20,11 +20,10 @@ impl Interpreter {
         match stmt {
             Stmt::Block(stmts) => {
                 dbg!(&self.env);
-                // snapshot current env cuz self.env will be child env, after
-                // the block finish, the parent of self.env will be current env
-                // using prev_env.
-                // if it really nested, the child will be at the top(begin with him), and the
-                // grand parent will be all the way down the struct
+                // snapshot current env cuz self.env will be child env, after the block
+                // finish, the parent of self.env will be current env using prev_env.
+                // the child will be at the top(begin with him), and the grand parent
+                // will be all the way down the struct.
                 let prev_env = self.env.clone();
                 self.env = Environment::new_scope_enclosing(prev_env);
 
@@ -32,7 +31,11 @@ impl Interpreter {
                     let _ = self.execute(stmt).inspect_err(|why| why.report());
                 }
 
-                self.env = *self.env.enclosing.take().unwrap();
+                self.env = *self
+                    .env
+                    .enclosing
+                    .take()
+                    .expect("should have enclosing environemnt on current env");
 
                 Ok(())
             }
@@ -56,7 +59,7 @@ impl Interpreter {
                 Ok(())
             }
 
-            Stmt::If {expr, stmt, else_stmt} => {
+            Stmt::If { expr, stmt, else_stmt } => {
                 let value = LoxValue::evaluate(expr, &self.env)?;
                 match value {
                     LoxValue::Bool(true) => self.execute(*stmt)?,
@@ -70,7 +73,7 @@ impl Interpreter {
                 Ok(())
             }
             #[allow(unreachable_patterns)]
-            _ => todo!()
+            _ => todo!(),
         }
     }
 }
