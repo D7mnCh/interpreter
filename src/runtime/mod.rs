@@ -1,4 +1,4 @@
 pub mod environment;
-pub mod error;
+mod error;
 pub mod evaluate;
 pub mod interpreter;

@@ -1,4 +1,4 @@
-use crate::scanner::Token;
+use crate::scanner::token::Token;
 use std::fmt::Debug;
 
 // can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) variant, all will have the

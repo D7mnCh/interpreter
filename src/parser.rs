@@ -40,7 +40,7 @@ use crate::{
         expr::{BinaryOp, Expr, UnaryOp},
         stmt::Stmt,
     },
-    scanner::{Token, TokenType},
+    scanner::token::{Token, TokenType},
 };
 
 impl From<TokenType> for BinaryOp {
