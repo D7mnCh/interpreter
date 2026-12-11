@@ -1,7 +1,7 @@
 use crate::{
     ast::stmt::Stmt,
-    evaluate::{Environment, LoxValue, RuntimeError},
 };
+use super::{environment::Environment, evaluate::LoxValue, error::RuntimeError};
 
 #[derive(Default)]
 pub struct Interpreter {
@@ -19,7 +19,6 @@ impl Interpreter {
     fn execute(&mut self, stmt: Stmt) -> Result<(), RuntimeError> {
         match stmt {
             Stmt::Block(stmts) => {
-                dbg!(&self.env);
                 // snapshot current env cuz self.env will be child env, after the block
                 // finish, the parent of self.env will be current env using prev_env.
                 // the child will be at the top(begin with him), and the grand parent

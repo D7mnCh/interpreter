@@ -1,57 +1,7 @@
 // TODO: tests
 
+use super::{environment::Environment, error::RuntimeError};
 use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
-use std::collections::HashMap;
-
-// TODO: give info for debug
-pub enum RuntimeError {
-    BinaryOpInvalidArithmticOpaeration,
-    BinaryOpInvalidComparison,
-    BinaryOpDividedByZero,
-    BinaryOpMustBothBeBool,
-    BinaryOpOperandsMustBeBool,
-
-    UnaryOpInvalidNumber,
-    UnaryOpMustBeBool,
-
-    VariableUndeclared,
-
-    InvalidIfCondition,
-}
-
-impl RuntimeError {
-    pub fn report(&self) {
-        match self {
-            RuntimeError::BinaryOpInvalidArithmticOpaeration => {
-                eprintln!("[Runtime Error]: Invalid arithmetic operation")
-            }
-            RuntimeError::BinaryOpDividedByZero => {
-                eprintln!("[Runtime Error]: Diveded by zero")
-            }
-            RuntimeError::UnaryOpInvalidNumber => {
-                eprintln!("[Runtime Error]: Expected numbers")
-            }
-            RuntimeError::UnaryOpMustBeBool => {
-                eprintln!("[Runtime Error]: Expected bool")
-            }
-            RuntimeError::BinaryOpMustBothBeBool => {
-                eprintln!("[Runtime Error]: Expected both to be bool")
-            }
-            RuntimeError::BinaryOpInvalidComparison => {
-                eprintln!("[Runtime Error]: Invalid comparison")
-            }
-            RuntimeError::BinaryOpOperandsMustBeBool => {
-                eprintln!("[Runtime Error]: Operands must evaluate to bool")
-            }
-            RuntimeError::VariableUndeclared => {
-                eprintln!("[Runtime Error]: Try of use of undeclared variable")
-            }
-            RuntimeError::InvalidIfCondition => {
-                eprintln!("[Runtime Error]: Invalid if condition")
-            }
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub enum LoxValue {
@@ -243,41 +193,5 @@ impl LoxValue {
             LoxValue::Bool(liter) => format!("{liter}"),
             LoxValue::Nil => format!("Nil"),
         }
-    }
-}
-
-#[derive(Debug, Default, Clone)]
-pub struct Environment {
-    // envirnomet should use lox value cuz used in a runtime context
-    pub vars: HashMap<String, LoxValue>,
-    // child take ownership for a bit and then return it back after getted deconstructed
-    pub enclosing: Option<Box<Environment>>,
-}
-
-impl Environment {
-    pub fn new_scope_enclosing(enclosing: Environment) -> Self {
-        Self { vars: HashMap::new(), enclosing: Some(Box::new(enclosing)) }
-    }
-
-    pub fn define_var(&mut self, var_name: &str, expr: LoxValue) {
-        self.vars.insert(String::from(var_name), expr);
-    }
-
-    pub fn get_var_value(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {
-        self.vars
-            .get(var_name)
-            .or_else(|| {
-                self.enclosing.as_ref().and_then(|enclosing| enclosing.get_var_value(var_name).ok())
-            })
-            .ok_or(RuntimeError::VariableUndeclared)
-    }
-
-    pub fn get_mut_var_value(&mut self, var_name: &str) -> Result<&mut LoxValue, RuntimeError> {
-        self.vars
-            .get_mut(var_name)
-            .or_else(|| {
-                self.enclosing.as_mut().and_then(|env| env.get_mut_var_value(var_name).ok())
-            })
-            .ok_or(RuntimeError::VariableUndeclared)
     }
 }
