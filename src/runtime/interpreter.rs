@@ -1,7 +1,5 @@
-use crate::{
-    ast::stmt::Stmt,
-};
-use super::{environment::Environment, evaluate::LoxValue, error::RuntimeError};
+use super::{environment::Environment, error::RuntimeError, evaluate::LoxValue};
+use crate::parser::stmt::Stmt;
 
 #[derive(Default)]
 pub struct Interpreter {
@@ -10,7 +8,7 @@ pub struct Interpreter {
 
 impl Interpreter {
     // program rule
-    pub fn interpret(&mut self, statements: Vec<Stmt>) {
+    pub fn interpret(&mut self, statements: Ast) {
         for statement in statements {
             let _ = self.execute(statement).inspect_err(|why| why.report());
         }

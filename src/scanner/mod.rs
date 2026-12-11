@@ -8,9 +8,9 @@
 
 mod error;
 pub mod token;
-use std::collections::HashMap;
 use error::ScanError;
-use token::{Token,TokenType};
+use std::collections::HashMap;
+use token::{Token, TokenType};
 
 // NOTE Scanner can be an iterator, use https://github.com/jonhoo/lox/blob/master/src/lex.rs#L212C1-L212C36
 pub struct Scanner<'a> {

@@ -1,3 +1,18 @@
+/*
+// NOTE hmm, ast is have both expr and stmt ?
+Ast representation in BNF(Backus-Naur Form)
+expression     → literal
+               | unary
+               | binary
+               | grouping ;
+literal        → NUMBER | STRING | "true" | "false" | "nil" ;
+grouping       → "(" expression ")" ;
+unary          → ( "-" | "!" ) expression ;
+binary         → expression operator expression ;
+operator       → "==" | "!=" | "<" | "<=" | ">" | ">="
+               | "+"  | "-"  | "*" | "/" ;
+*/
+
 use crate::scanner::token::Token;
 use std::fmt::Debug;
 

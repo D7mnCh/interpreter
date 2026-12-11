@@ -1,5 +1,5 @@
 use interpreter::{
-    ast::stmt::Stmt, parser::Parser, runtime::interpreter::Interpreter, scanner::Scanner,
+    parser::Parser, parser::stmt::Stmt, runtime::interpreter::Interpreter, scanner::Scanner,
 };
 use std::{
     env, fs,
@@ -52,7 +52,7 @@ fn run(source: String) {
     // println!("tokens -> {token_types_dbg:?}");
     //
     let mut parser = Parser::new(tokens);
-    let stmts: Vec<Stmt> = parser.parse();
+    let stmts: Ast = parser.parse();
     // println!("parser -> {:#?}", stmts);
 
     let mut interpreter = Interpreter::default();

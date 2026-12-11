@@ -1,7 +1,7 @@
 // TODO: tests
 
 use super::{environment::Environment, error::RuntimeError};
-use crate::ast::expr::{BinaryOp, Expr, UnaryOp};
+use crate::parser::expr::{BinaryOp, Expr, UnaryOp};
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub enum LoxValue {

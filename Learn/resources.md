@@ -5,4 +5,4 @@
 - [Jonhoo impl of crafting interepters](https://github.com/jonhoo/lox)
 - [idiomatic rust interprter ?](https://rust-projects-write-an-interpreter.github.io)
 
-- Book Chapter 9: Control Flow (title)
+- [current progress from the book](https://craftinginterpreters.com/control-flow.html#while-loops)

@@ -35,13 +35,16 @@ NOTE
     - how do i get a bool or nil ?
 */
 
-use crate::{
-    ast::{
-        expr::{BinaryOp, Expr, UnaryOp},
-        stmt::Stmt,
-    },
-    scanner::token::{Token, TokenType},
-};
+mod error;
+pub mod expr;
+pub mod stmt;
+
+use crate::scanner::token::{Token, TokenType};
+use error::ParseError;
+use expr::{BinaryOp, Expr, UnaryOp};
+use stmt::Stmt;
+
+pub type Ast = Vec<Stmt>;
 
 impl From<TokenType> for BinaryOp {
     fn from(token_type: TokenType) -> Self {
@@ -76,44 +79,6 @@ impl From<TokenType> for UnaryOp {
             _ => panic!(
                 "caller should only convert to UnaryOp if token's is an unary operation variant"
             ),
-        }
-    }
-}
-
-#[derive(Debug)]
-enum ParseError {
-    ExpectedExpr { found: Token },
-    // NOTE maybe turn this variant into multiple one for custom msgs?
-    ExpectedToken { expected: TokenType, found: Token },
-    InvalidStmt { token: Token },
-}
-
-impl ParseError {
-    fn at_which_line(&self, token: &Token) -> String {
-        let token_type = token.get_token_type();
-        if token_type == TokenType::Eof {
-            format!("Line {} at end", token.get_line(),)
-        } else {
-            format!("Line [{}:{}]", token.get_line(), token.get_lexeme_pos_current_line(),)
-        }
-    }
-
-    fn report(&self) {
-        match self {
-            Self::ExpectedToken { expected, found } => eprintln!(
-                "[Parse Error] {}: Expected '{}', found '{}'",
-                self.at_which_line(&found),
-                expected.as_str(),
-                found.get_lexeme()
-            ),
-            Self::ExpectedExpr { found } => eprintln!(
-                "[Parse Error] {} Expected expr, found \"{}\"",
-                self.at_which_line(&found),
-                found.get_lexeme()
-            ),
-            Self::InvalidStmt { token } => {
-                eprintln!("[Parse Error] Invalid Statement at line {}", token.get_line())
-            }
         }
     }
 }
@@ -425,17 +390,14 @@ impl Parser {
         };
     }
 
-    // i was retuning Vec<Option<Stmt>> output of self.statement(), there's no need for the None
-    pub fn parse(&mut self) -> Vec<Stmt> {
+    pub fn parse(&mut self) -> Ast {
         let mut statements = Vec::new();
         while !self.is_tokens_end() {
             // i was doing match expr inside push() -.-. that's make the code less readable.
             //match first then push
             match self.declaration().inspect_err(|err| err.report()) {
                 Ok(statement) => statements.push(statement),
-                Err(_) => {
-                    self.next_token();
-                }
+                Err(_) => _ = self.next_token(),
             };
         }
         statements
