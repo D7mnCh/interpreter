@@ -4,3 +4,4 @@
     - e.g of a lexeme is "(" that turns into a token "LeftParen"
 - `lexical grammar` is the rules that determine how on a particular language group chars into tokens, if so the lang is clasiffied as a `regular language`
 - identifiers can be user-defined(variables) or reserved keywords
+- `literal` fixed value, and it's not like lexeme which is a raw string no matter what the word is

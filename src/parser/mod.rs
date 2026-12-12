@@ -32,7 +32,6 @@ TODO:
     - report error in place if doesn't need context
 NOTE
     - error handling is kinda bad
-    - how do i get a bool or nil ?
 */
 
 mod error;
@@ -360,12 +359,12 @@ impl Parser {
     fn primary(&mut self) -> Result<Expr, ParseError> {
         return if self.match_current_token_type_next(&[TokenType::Number]) {
             let token = self.prev_token();
-            let literal = token.get_literal();
-            Ok(Expr::num_liter(literal.parse().unwrap()))
+            let lexeme = token.get_lexeme();
+            Ok(Expr::num_liter(lexeme.parse().unwrap()))
         } else if self.match_current_token_type_next(&[TokenType::StringLiter]) {
             let token = self.prev_token();
-            let literal = token.get_literal();
-            Ok(Expr::string_liter(literal.to_owned()))
+            let lexeme = token.get_lexeme();
+            Ok(Expr::string_liter(lexeme.to_owned()))
         } else if self.match_current_token_type_next(&[TokenType::True]) {
             Ok(Expr::bool_liter(true))
         } else if self.match_current_token_type_next(&[TokenType::False]) {
@@ -393,8 +392,6 @@ impl Parser {
     pub fn parse(&mut self) -> Ast {
         let mut statements = Vec::new();
         while !self.is_tokens_end() {
-            // i was doing match expr inside push() -.-. that's make the code less readable.
-            //match first then push
             match self.declaration().inspect_err(|err| err.report()) {
                 Ok(statement) => statements.push(statement),
                 Err(_) => _ = self.next_token(),

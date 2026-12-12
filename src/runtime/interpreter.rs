@@ -1,5 +1,5 @@
 use super::{environment::Environment, error::RuntimeError, evaluate::LoxValue};
-use crate::parser::stmt::Stmt;
+use crate::parser::{Ast, stmt::Stmt};
 
 #[derive(Default)]
 pub struct Interpreter {

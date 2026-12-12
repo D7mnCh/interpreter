@@ -3,7 +3,6 @@
 pub struct Token {
     token_type: TokenType,
     lexeme: String,
-    literal: String,
     line: usize,
     lexeme_pos_current_line: usize,
 }
@@ -13,12 +12,12 @@ impl Token {
         // it was set Option<TokenType> as a type, with it i could have None TokenType,
         //i could just continue or do early return when face None situation
         token_type: TokenType,
+        // get literal from lexeme
         lexeme: String,
-        literal: String, // NOTE i think it should be generic type, not a String
         line: usize,
         lexeme_pos_current_line: usize,
     ) -> Self {
-        Self { token_type, lexeme, literal, line, lexeme_pos_current_line }
+        Self { token_type, lexeme, line, lexeme_pos_current_line }
     }
 
     pub fn get_token_type(&self) -> TokenType {
@@ -27,10 +26,6 @@ impl Token {
 
     pub fn get_lexeme(&self) -> &String {
         &self.lexeme
-    }
-
-    pub fn get_literal(&self) -> &String {
-        &self.literal
     }
 
     pub fn get_line(&self) -> usize {

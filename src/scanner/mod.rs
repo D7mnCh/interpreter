@@ -1,39 +1,30 @@
 /*
-- TODO: need rewrite to make i more idiomatic rust(using rust std/features)
-- TODO: tests
+TODO: need rewrite to make i more idiomatic rust(using rust std/features)
+TODO: tests
+NOTE Scanner can be an iterator, use https://github.com/jonhoo/lox/blob/master/src/lex.rs#L212C1-L212C36
+
 - impl pretty for tokens
-- https://github.com/vladmonea/crusty_interpreter/blob/main/docs/Project5_Parsing.md
-- https://github.com/vladmonea/crusty_interpreter/blob/main/lux/src/tokenize.rs
 */
 
 mod error;
 pub mod token;
 use error::ScanError;
-use std::collections::HashMap;
 use token::{Token, TokenType};
 
-// NOTE Scanner can be an iterator, use https://github.com/jonhoo/lox/blob/master/src/lex.rs#L212C1-L212C36
+// scanner doesn't need to store Vec<Tokens>, his job is to return it
 pub struct Scanner<'a> {
-    // &'a [char] is better then &'a str, former will allow working with utf8 chars,
-    //and can iter without out of the box (cuz it's a slice)
+    // &'a [char] is better then &'a str, former will allow working with utf8 chars
     source: &'a [char], // view
-    tokens: Vec<Token>,
-    // depend on current_char_indx
     current_char_indx: usize,
-
-    // NOTE I think i can depend on only one of these two
-    start_lexeme_indx: usize,
-    // used to show column in interpreter errors
     lexeme_pos_current_line: usize,
-
     line: usize,
+    start_lexeme_indx: usize,
 }
 
 impl<'a> Scanner<'a> {
     pub fn new(source: &'a [char]) -> Self {
         Self {
             source,
-            tokens: Vec::new(),
             start_lexeme_indx: 0,
             current_char_indx: 0,
             lexeme_pos_current_line: 1,
@@ -41,9 +32,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    // &mut needed to mute self.current_char_indx
-    // scan do change state of self so it's reasonable to accept &mut self
-    // used Option to ignore some lexemes e.g '\n','//*', ...
+    // used Option to ignore some lexemes e.g '\n','//*', ... cuz they either a ty or and scan error
     fn scan_tokens(&mut self) -> Option<Result<TokenType, ScanError>> {
         // i was scanning source with lines() method, i face a problem where if the lexeme is
         //compacted together like var=10, i've to impl the current approach and i think it make the
@@ -124,9 +113,9 @@ impl<'a> Scanner<'a> {
             // handle numbers and identifiers
             c => {
                 /*
-                - i was doing self.peek_current().is_numeric instead of c.is_numeric(), but i do forget that
+                i was doing self.peek_current().is_numeric instead of c.is_numeric(), but i do forget that
                 i increamnt current_char_indx at the begging of the function so when doing self.peek_current(),
-                i am actually peeking to next char instead of current char
+                i am actually peeking to next char instead of current char.
                 */
                 // handle numbers
                 if c.is_numeric() {
@@ -143,13 +132,6 @@ impl<'a> Scanner<'a> {
         };
     }
 
-    /*
-    NOTE
-    - i am (kinda) want to have scan_comments() instead of is_comment()
-    - maybe make scopped enum
-        - is_comment() returns an enum one of three possible choices, then pattern match
-        - scan_comment() main logic
-    */
     fn is_comment(&mut self) -> bool {
         // handle one line comments
         if self.match_current_char('/') {
@@ -176,8 +158,6 @@ impl<'a> Scanner<'a> {
         true
     }
 
-    // NOTE scan can means "search for more tokens" or "take a look on current token"
-
     // NOTE didn't handle any scan errors
     fn scan_ident(&mut self) -> Result<TokenType, ScanError> {
         // whitespaces are not considered as alphabetic
@@ -191,28 +171,28 @@ impl<'a> Scanner<'a> {
         let lexeme: String =
             self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
 
-        let keywords: HashMap<String, TokenType> = HashMap::from([
-            ("end".to_string(), TokenType::End),
-            ("struct".to_string(), TokenType::Struct),
-            ("if".to_string(), TokenType::If),
-            ("else".to_string(), TokenType::Else),
-            ("false".to_string(), TokenType::False),
-            ("true".to_string(), TokenType::True),
-            ("func".to_string(), TokenType::Func),
-            ("for".to_string(), TokenType::For),
-            ("nil".to_string(), TokenType::Nil),
-            ("print".to_string(), TokenType::Print),
-            ("return".to_string(), TokenType::Return),
-            ("self".to_string(), TokenType::SelfKeyword),
-            ("var".to_string(), TokenType::Var),
-            ("while".to_string(), TokenType::While),
-        ]);
-
-        let Some(keyword) = keywords.get(&lexeme) else {
+        let Some((_, keyword_as_ty)) = [
+            (("end".to_string(), TokenType::End)),
+            (("struct".to_string(), TokenType::Struct)),
+            (("if".to_string(), TokenType::If)),
+            (("else".to_string(), TokenType::Else)),
+            (("false".to_string(), TokenType::False)),
+            (("true".to_string(), TokenType::True)),
+            (("func".to_string(), TokenType::Func)),
+            (("for".to_string(), TokenType::For)),
+            (("nil".to_string(), TokenType::Nil)),
+            (("print".to_string(), TokenType::Print)),
+            (("return".to_string(), TokenType::Return)),
+            (("self".to_string(), TokenType::SelfKeyword)),
+            (("var".to_string(), TokenType::Var)),
+            (("while".to_string(), TokenType::While)),
+        ]
+        .into_iter()
+        .find(|(keyword_as_lexeme, _)| *keyword_as_lexeme == lexeme) else {
             return Ok(TokenType::Identifier);
         };
 
-        Ok(keyword.to_owned())
+        Ok(keyword_as_ty)
     }
 
     fn scan_num(&mut self) -> Result<TokenType, ScanError> {
@@ -257,26 +237,6 @@ impl<'a> Scanner<'a> {
         Ok(TokenType::StringLiter)
     }
 
-    // NOTE i can give Token literal at runtime,parsing,....
-    fn get_literal(&self, token_type: &TokenType) -> String {
-        match token_type {
-            TokenType::StringLiter => {
-                // trim that string first(remove both ")
-                let begin_string = self.start_lexeme_indx + 1;
-                let end_string = self.current_char_indx - 1;
-                self.source[begin_string..end_string].iter().collect::<String>().trim().to_string()
-            }
-
-            TokenType::Number => {
-                self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect()
-            }
-
-            // NOTE other token types e.g identifiers are getting there values at parsing stage even
-            //at RuntimeTime stage other then scanning stage
-            _ => String::from("Unimplemented"),
-        }
-    }
-
     // peek will not consume/increment current char/char index like next_char
     fn peek_current(&self) -> char {
         return self.source[self.current_char_indx];
@@ -316,14 +276,16 @@ impl<'a> Scanner<'a> {
         self.current_char_indx >= self.source.len()
     }
 
-    // it is reasonable to accept &mut self, it is needed cuz of scan_tokens()
-    //and it is also reasonable self.tokens() to accept &mut self cuz it gonna
-    //to mutate state (i feel state is not correct word here)
+    // it is reasonable to accept &mut self, it is needed cuz of scan_tokens() that advances
+    // self.current_char_indx
     pub fn tokenize(&mut self) -> Vec<Token> {
+        let mut tokens: Vec<Token> = Vec::new();
+
         while !self.is_eof() {
             let start_lexeme_indx_prev = self.start_lexeme_indx;
             self.start_lexeme_indx = self.current_char_indx;
-            self.lexeme_pos_current_line += self.start_lexeme_indx - start_lexeme_indx_prev;
+            let prev_lexeme_len = self.start_lexeme_indx - start_lexeme_indx_prev;
+            self.lexeme_pos_current_line += prev_lexeme_len;
 
             let Some(scan_result) = self.scan_tokens() else {
                 continue;
@@ -339,22 +301,14 @@ impl<'a> Scanner<'a> {
 
             let lexeme =
                 self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
-            let literal = self.get_literal(&token_type);
-            let token =
-                Token::new(token_type, lexeme, literal, self.line, self.lexeme_pos_current_line);
-            self.tokens.push(token);
+            let token = Token::new(token_type, lexeme, self.line, self.lexeme_pos_current_line);
+            tokens.push(token);
         }
 
-        let token = Token::new(
-            TokenType::Eof,
-            String::new(),
-            String::new(),
-            self.line,
-            self.lexeme_pos_current_line,
-        );
-        self.tokens.push(token);
+        let token =
+            Token::new(TokenType::Eof, String::new(), self.line, self.lexeme_pos_current_line);
+        tokens.push(token);
 
-        // to visualize/debugging
-        return self.tokens.clone();
+        return tokens;
     }
 }
