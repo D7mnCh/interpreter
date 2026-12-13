@@ -45,7 +45,12 @@ fn run_prompt() {
 fn run(source: String) {
     let source_as_chars = &source.chars().collect::<Vec<char>>();
     let mut scanner = Scanner::new(&source_as_chars);
-    let tokens = scanner.tokenize();
+    let Ok(tokens) = scanner
+        .tokenize()
+        .inspect_err(|err| err.report(scanner.get_line(), scanner.get_lexeme_pos_current_line()))
+    else {
+        return;
+    };
 
     let token_types_dbg: Vec<&str> =
         tokens.iter().map(|token| token.get_token_type().as_str()).collect();

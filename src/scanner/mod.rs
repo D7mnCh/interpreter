@@ -1,11 +1,3 @@
-/*
-TODO: need rewrite to make i more idiomatic rust(using rust std/features)
-TODO: tests
-NOTE Scanner can be an iterator, use https://github.com/jonhoo/lox/blob/master/src/lex.rs#L212C1-L212C36
-
-- impl pretty for tokens
-*/
-
 mod error;
 pub mod token;
 use error::ScanError;
@@ -31,6 +23,10 @@ impl<'a> Scanner<'a> {
             line: 1,
         }
     }
+    pub fn get_line(&self) -> usize {
+        self.line
+    }
+    pub fn get_lexeme_pos_current_line(&self) -> usize {self.lexeme_pos_current_line}
 
     // used Option to ignore some lexemes e.g '\n','//*', ... cuz they either a ty or and scan error
     fn scan_tokens(&mut self) -> Option<Result<TokenType, ScanError>> {
@@ -124,7 +120,7 @@ impl<'a> Scanner<'a> {
 
                 // handle identifiers
                 if c.is_alphabetic() || c == '_' {
-                    return Some(self.scan_ident());
+                    return Some(Ok(self.scan_ident()));
                 }
 
                 Some(Err(ScanError::UnexpectedLexeme(c)))
@@ -135,22 +131,26 @@ impl<'a> Scanner<'a> {
     fn is_comment(&mut self) -> bool {
         // handle one line comments
         if self.match_current_char('/') {
-            // didn't consume "\n", will get consumed later after next call of scan_token()
-            while self.peek_current() != '\n' {
-                let _ = self.next_char();
+            while !self.is_eof() {
+                if self.peek_current() == '\n' {
+                    break;
+                }
+                let _advance = self.next_char();
             }
             // handle multi line comments
         } else if self.match_current_char('*') {
-            while self.peek_current() != '*' && self.peek_next() != '/' {
+            while !self.is_eof() {
+                if self.peek_current() == '*' && self.peek_next() == '/' {
+                    let _asterisk = self.next_char();
+                    let _slash = self.next_char();
+                    break;
+                }
                 if self.peek_current() == '\n' {
                     self.line += 1;
                     self.lexeme_pos_current_line = 1;
                 }
-                let _ = self.next_char();
+                let _advance = self.next_char();
             }
-            // consume '*' and '/'
-            let _ = self.next_char();
-            let _ = self.next_char();
         } else {
             return false;
         }
@@ -158,18 +158,22 @@ impl<'a> Scanner<'a> {
         true
     }
 
-    // NOTE didn't handle any scan errors
-    fn scan_ident(&mut self) -> Result<TokenType, ScanError> {
-        // whitespaces are not considered as alphabetic
-        while self.peek_current().is_alphabetic()
-            || self.peek_current() == '_'
-            || self.peek_current().is_numeric()
-        {
-            let _ = self.next_char();
+    fn scan_ident(&mut self) -> TokenType {
+        // idt that i can get ScanError from defining a var
+        while !self.is_eof()  {
+            if !self.peek_current().is_alphabetic()
+            // whitespaces are not considered as alphabetic, and also '_'
+            && self.peek_current() != '_'
+            // can't get "1_var" as ident cuz scan_num() called first
+            && !self.peek_current().is_numeric()
+            {
+                break;
+            }
+            let _advance = self.next_char();
         }
 
-        let lexeme: String =
-            self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
+        let lexeme =
+            self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect::<String>();
 
         let Some((_, keyword_as_ty)) = [
             (("end".to_string(), TokenType::End)),
@@ -189,56 +193,61 @@ impl<'a> Scanner<'a> {
         ]
         .into_iter()
         .find(|(keyword_as_lexeme, _)| *keyword_as_lexeme == lexeme) else {
-            return Ok(TokenType::Identifier);
+            return TokenType::Identifier;
         };
 
-        Ok(keyword_as_ty)
+        keyword_as_ty
     }
 
     fn scan_num(&mut self) -> Result<TokenType, ScanError> {
-        while self.peek_current().is_numeric() {
-            if self.peek_next().is_alphabetic() {
-                return Err(ScanError::ExpectedDigit);
+        let mut dot_found_once = false;
+        while !self.is_eof() {
+            if self.peek_current().is_numeric() {
+                let _advance = self.next_char();
+                continue;
             }
-            let _ = self.next_char();
-        }
-
-        if self.peek_current() == '.' && self.peek_next().is_numeric() {
-            // consume the '.' in order the while loop under to work
-            let _ = self.next_char();
-
-            while self.peek_current().is_numeric() {
-                if self.peek_next().is_alphabetic() {
-                    return Err(ScanError::ExpectedDigit);
-                }
-                let _ = self.next_char();
+            if self.peek_current().is_whitespace() {
+                break;
             }
+            // NOTE if this true => error
+            if !dot_found_once && self.peek_current() == '.'{
+                dot_found_once = true;
+                let _dot = self.next_char();
+                continue;
+            }
+
+
+            return Err(ScanError::ExpectedDigit);
         }
 
         return Ok(TokenType::Number);
     }
 
     fn scan_string(&mut self) -> Result<TokenType, ScanError> {
-        while self.peek_current() != '"' {
+        while !self.is_eof() {
+            if self.peek_current() == '"' {
+                break;
+            }
             // support for multiline
             if self.peek_current() == '\n' {
                 self.line += 1;
             }
-            let _ = self.next_char();
+            let _advance = self.next_char();
         }
 
+        // needed cuz i'll advance char on next line, if not then out of bend
         if self.is_eof() {
             return Err(ScanError::UnterminatedString);
         }
 
-        // consume the closing '\"'
-        let _ = self.next_char();
+        let _slash = self.next_char();
 
         Ok(TokenType::StringLiter)
     }
 
     // peek will not consume/increment current char/char index like next_char
     fn peek_current(&self) -> char {
+        assert!(!self.is_eof());
         return self.source[self.current_char_indx];
     }
 
@@ -277,8 +286,8 @@ impl<'a> Scanner<'a> {
     }
 
     // it is reasonable to accept &mut self, it is needed cuz of scan_tokens() that advances
-    // self.current_char_indx
-    pub fn tokenize(&mut self) -> Vec<Token> {
+    // self.current_char_indx.
+    pub fn tokenize(&mut self) -> Result<Vec<Token>, ScanError> {
         let mut tokens: Vec<Token> = Vec::new();
 
         while !self.is_eof() {
@@ -290,14 +299,7 @@ impl<'a> Scanner<'a> {
             let Some(scan_result) = self.scan_tokens() else {
                 continue;
             };
-            let token_type = match scan_result
-                .inspect_err(|err| err.report(self.line, self.lexeme_pos_current_line))
-            {
-                Ok(token_type) => token_type,
-                Err(_) => {
-                    continue;
-                }
-            };
+            let token_type = scan_result?;
 
             let lexeme =
                 self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
@@ -309,6 +311,108 @@ impl<'a> Scanner<'a> {
             Token::new(TokenType::Eof, String::new(), self.line, self.lexeme_pos_current_line);
         tokens.push(token);
 
-        return tokens;
+        return Ok(tokens);
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    fn scan (buffer: &str) -> Result<Vec<Token>, ScanError>{
+        let buffer: Vec<char> = buffer.chars().collect();
+        let mut scanner = Scanner::new(&buffer);
+        scanner.tokenize()
+    }
+
+    #[test]
+    fn scan_comments() {
+        // if didn't handle end of line i'll get out of bend (it keep searching for \n)
+        let _ = scan("// Hello world\n // this is a file\n // yeah");
+
+        let tokens = scan("// Hello world\n // this is a file\n // yeah\n").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Eof);
+    }
+
+    #[test]
+    fn scan_keyword() {
+        let tokens = scan("var if while func").unwrap();
+        let expected_tokens = vec![TokenType::Var, TokenType::If, TokenType::While, TokenType::Func, TokenType::Eof];
+        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+    }
+    #[test]
+    fn scan_ident() {
+        let tokens = scan("var_1 _var var_ var2").unwrap();
+        let expected_tokens = vec![TokenType::Identifier, TokenType::Identifier, TokenType::Identifier, TokenType::Identifier, TokenType::Eof];
+        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+    }
+    #[test]
+    fn scan_op() {
+        let tokens = scan("== != >= /").unwrap();
+        let expected_tokens = vec![TokenType::EqualEqual, TokenType::BangEqual, TokenType::GreaterEqual, TokenType::Slash, TokenType::Eof];
+        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+    }
+
+    #[test]
+    fn scan_multiline_comment() {
+        // if didn't handle end of line i'll get out of bend (it keep searching for \n)
+        let _ = scan("/* multiline\n comment */");
+
+        let tokens = scan("/* multiline\n comment */").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Eof);
+    }
+
+    #[test]
+    fn scan_float_num_two_dats() {
+        let scan_error = scan("10.100.00");
+        assert_eq!(scan_error, Err(ScanError::ExpectedDigit));
+    }
+
+    #[test]
+    fn scan_float_num() {
+            let tokens = scan("10.1000").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Number);
+    }
+
+    #[test]
+    fn scan_float_num_ending_dot() {
+            let tokens = scan("10.").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Number);
+    }
+
+    #[test]
+    fn scan_int_num() {
+            let tokens = scan("10").unwrap();
+            assert_eq!(tokens[0].get_token_type(), TokenType::Number);
+    }
+
+    #[test]
+    fn scan_num() {
+        let tokens = scan("10").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Number);
+    }
+
+    #[test]
+    fn scan_garbage_num () {
+        let scan_error = scan("10.10oo");
+        assert_eq!(scan_error, Err(ScanError::ExpectedDigit));
+    }
+
+    #[test]
+    fn scan_empty_file() {
+        let tokens = scan("").unwrap();
+        assert_eq!(tokens[0].get_token_type(), TokenType::Eof);
+    }
+
+    #[test]
+    fn scan_invalid_token() {
+    let scan_error = scan("var x @ 10");
+    assert_eq!(scan_error, Err(ScanError::UnexpectedLexeme('@')));
+    }
+
+    #[test]
+    fn scan_unterminated_string() {
+        let scan_error = scan("var x = \";\nprint x ;");
+        assert_eq!(scan_error, Err(ScanError::UnterminatedString));
     }
 }

@@ -1,6 +1,5 @@
 /*
-// NOTE hmm, ast is have both expr and stmt ?
-Ast representation in BNF(Backus-Naur Form)
+Ast representation in _
 expression     → literal
                | unary
                | binary

@@ -1,5 +1,5 @@
 /*
-set of rules used by parser as valid langauge syntax, repsented as BNF
+set of rules used by parser as valid langauge syntax, repsented as _
 program        → declaration* EOF ;
 declaration    → VarDecl
                | statement ;
@@ -45,53 +45,15 @@ use stmt::Stmt;
 
 pub type Ast = Vec<Stmt>;
 
-impl From<TokenType> for BinaryOp {
-    fn from(token_type: TokenType) -> Self {
-        match token_type {
-            TokenType::Plus => BinaryOp::Add,
-            TokenType::Minus => BinaryOp::Sub,
-            TokenType::Slash => BinaryOp::Div,
-            TokenType::Asterisk => BinaryOp::Mul,
-            TokenType::BangEqual => BinaryOp::Ne,
-            TokenType::EqualEqual => BinaryOp::EqEq,
-            TokenType::Less => BinaryOp::Lt,
-            TokenType::LessEqual => BinaryOp::Le,
-            TokenType::Greater => BinaryOp::Gt,
-            TokenType::GreaterEqual => BinaryOp::Ge,
-            TokenType::And => BinaryOp::And,
-            TokenType::Or => BinaryOp::Or,
-            _ => {
-                panic!(
-                    "caller should only convert to BinaryOp if TokenType is an operation variant"
-                )
-            }
-        }
-    }
-}
-
-impl From<TokenType> for UnaryOp {
-    fn from(token_type: TokenType) -> Self {
-        match token_type {
-            TokenType::Minus => UnaryOp::Neg,
-            TokenType::Bang => UnaryOp::Not,
-            // BUG i cannot accept negative value although a do accept to have UnaryOp::Neg? (track)
-            _ => panic!(
-                "caller should only convert to UnaryOp if token's is an unary operation variant"
-            ),
-        }
-    }
-}
-
 pub struct Parser {
     tokens: Vec<Token>,
-    parse_errors: Vec<ParseError>,
     current_token_indx: usize,
 }
 
 // parser utils
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Parser {
-        Self { tokens, parse_errors: Vec::new(), current_token_indx: 0 }
+        Self { tokens, current_token_indx: 0 }
     }
 
     fn next_token(&mut self) -> Token {
@@ -398,5 +360,42 @@ impl Parser {
             };
         }
         statements
+    }
+}
+
+impl From<TokenType> for BinaryOp {
+    fn from(token_type: TokenType) -> Self {
+        match token_type {
+            TokenType::Plus => BinaryOp::Add,
+            TokenType::Minus => BinaryOp::Sub,
+            TokenType::Slash => BinaryOp::Div,
+            TokenType::Asterisk => BinaryOp::Mul,
+            TokenType::BangEqual => BinaryOp::Ne,
+            TokenType::EqualEqual => BinaryOp::EqEq,
+            TokenType::Less => BinaryOp::Lt,
+            TokenType::LessEqual => BinaryOp::Le,
+            TokenType::Greater => BinaryOp::Gt,
+            TokenType::GreaterEqual => BinaryOp::Ge,
+            TokenType::And => BinaryOp::And,
+            TokenType::Or => BinaryOp::Or,
+            _ => {
+                panic!(
+                    "caller should only convert to BinaryOp if TokenType is an operation variant"
+                )
+            }
+        }
+    }
+}
+
+impl From<TokenType> for UnaryOp {
+    fn from(token_type: TokenType) -> Self {
+        match token_type {
+            TokenType::Minus => UnaryOp::Neg,
+            TokenType::Bang => UnaryOp::Not,
+            // BUG i cannot accept negative value although a do accept to have UnaryOp::Neg? (track)
+            _ => panic!(
+                "caller should only convert to UnaryOp if token's is an unary operation variant"
+            ),
+        }
     }
 }
