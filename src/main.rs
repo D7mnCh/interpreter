@@ -47,7 +47,7 @@ fn run(source: String) {
     let mut scanner = Scanner::new(&source_as_chars);
     let Ok(tokens) = scanner
         .tokenize()
-        .inspect_err(|err| err.report(scanner.get_line(), scanner.get_lexeme_pos_current_line()))
+        .inspect_err(|err| err.report())
     else {
         return;
     };

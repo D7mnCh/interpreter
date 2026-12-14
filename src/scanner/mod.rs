@@ -1,9 +1,11 @@
-mod error;
+pub mod error;
 pub mod token;
+
 use error::ScanError;
 use token::{Token, TokenType};
 
 // scanner doesn't need to store Vec<Tokens>, his job is to return it
+#[derive(Clone)]
 pub struct Scanner<'a> {
     // &'a [char] is better then &'a str, former will allow working with utf8 chars
     source: &'a [char], // view
@@ -123,7 +125,7 @@ impl<'a> Scanner<'a> {
                     return Some(Ok(self.scan_ident()));
                 }
 
-                Some(Err(ScanError::UnexpectedLexeme(c)))
+                Some(Err(ScanError::UnexpectedLexeme{c, line: self.line, column: self.lexeme_pos_current_line}))
             }
         };
     }
@@ -206,18 +208,19 @@ impl<'a> Scanner<'a> {
                 let _advance = self.next_char();
                 continue;
             }
-            if self.peek_current().is_whitespace() {
+            else if self.peek_current().is_whitespace() || self.peek_current() == ';'{
                 break;
             }
-            // NOTE if this true => error
-            if !dot_found_once && self.peek_current() == '.'{
+            else if !dot_found_once && self.peek_current() == '.'{
                 dot_found_once = true;
                 let _dot = self.next_char();
                 continue;
             }
+            let lexeme: String =
+                self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
+            println!("is a number {lexeme}");
 
-
-            return Err(ScanError::ExpectedDigit);
+            return Err(ScanError::ExpectedDigit{line: self.line, column: self.lexeme_pos_current_line});
         }
 
         return Ok(TokenType::Number);
@@ -237,7 +240,7 @@ impl<'a> Scanner<'a> {
 
         // needed cuz i'll advance char on next line, if not then out of bend
         if self.is_eof() {
-            return Err(ScanError::UnterminatedString);
+            return Err(ScanError::UnterminatedString{line: self.line, column: self.lexeme_pos_current_line});
         }
 
         let _slash = self.next_char();
@@ -255,7 +258,7 @@ impl<'a> Scanner<'a> {
         return self.source[self.current_char_indx + 1];
     }
 
-    // the returned char is the current character before increment current_char_indx
+    // the returned  previous char
     fn next_char(&mut self) -> char {
         let character = self.source[self.current_char_indx];
         self.current_char_indx += 1;
@@ -322,7 +325,7 @@ mod test {
     fn scan (buffer: &str) -> Result<Vec<Token>, ScanError>{
         let buffer: Vec<char> = buffer.chars().collect();
         let mut scanner = Scanner::new(&buffer);
-        scanner.tokenize()
+         scanner.tokenize()
     }
 
     #[test]
@@ -330,27 +333,27 @@ mod test {
         // if didn't handle end of line i'll get out of bend (it keep searching for \n)
         let _ = scan("// Hello world\n // this is a file\n // yeah");
 
-        let tokens = scan("// Hello world\n // this is a file\n // yeah\n").unwrap();
-        assert_eq!(tokens[0].get_token_type(), TokenType::Eof);
+        let tokens = scan("// Hello world\n // this is a file\n // yeah\n");
+        assert_eq!(tokens.unwrap()[0].get_token_type(), TokenType::Eof);
     }
 
     #[test]
     fn scan_keyword() {
-        let tokens = scan("var if while func").unwrap();
+        let tokens = scan("var if while func");
         let expected_tokens = vec![TokenType::Var, TokenType::If, TokenType::While, TokenType::Func, TokenType::Eof];
-        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+        assert_eq!(tokens.unwrap().into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
     }
     #[test]
     fn scan_ident() {
-        let tokens = scan("var_1 _var var_ var2").unwrap();
+        let tokens = scan("var_1 _var var_ var2");
         let expected_tokens = vec![TokenType::Identifier, TokenType::Identifier, TokenType::Identifier, TokenType::Identifier, TokenType::Eof];
-        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+        assert_eq!(tokens.unwrap().into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
     }
     #[test]
     fn scan_op() {
-        let tokens = scan("== != >= /").unwrap();
+        let tokens = scan("== != >= /");
         let expected_tokens = vec![TokenType::EqualEqual, TokenType::BangEqual, TokenType::GreaterEqual, TokenType::Slash, TokenType::Eof];
-        assert_eq!(tokens.into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
+        assert_eq!(tokens.unwrap().into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(), expected_tokens);
     }
 
     #[test]
@@ -365,7 +368,7 @@ mod test {
     #[test]
     fn scan_float_num_two_dats() {
         let scan_error = scan("10.100.00");
-        assert_eq!(scan_error, Err(ScanError::ExpectedDigit));
+        assert!(matches!(scan_error, Err(ScanError::ExpectedDigit{..})));
     }
 
     #[test]
@@ -393,9 +396,15 @@ mod test {
     }
 
     #[test]
+    fn scan_num_with_semicolon() {
+        let tokens = scan("10;");
+        assert_eq!(tokens.unwrap()[0].get_token_type(), TokenType::Number);
+    }
+
+    #[test]
     fn scan_garbage_num () {
         let scan_error = scan("10.10oo");
-        assert_eq!(scan_error, Err(ScanError::ExpectedDigit));
+        assert!(matches!(scan_error, Err(ScanError::ExpectedDigit{..})));
     }
 
     #[test]
@@ -407,12 +416,12 @@ mod test {
     #[test]
     fn scan_invalid_token() {
     let scan_error = scan("var x @ 10");
-    assert_eq!(scan_error, Err(ScanError::UnexpectedLexeme('@')));
+    assert!(matches!(scan_error, Err(ScanError::UnexpectedLexeme{..})));
     }
 
     #[test]
     fn scan_unterminated_string() {
         let scan_error = scan("var x = \";\nprint x ;");
-        assert_eq!(scan_error, Err(ScanError::UnterminatedString));
+        assert!(matches!(scan_error, Err(ScanError::UnterminatedString{..})));
     }
 }
