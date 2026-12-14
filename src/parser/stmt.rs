@@ -27,8 +27,8 @@ impl Stmt {
         Self::Print(expr)
     }
 
-    pub fn var_decl(var_name: String, expr: Expr) -> Stmt {
-        Self::VarDecl { var_name, expr }
+    pub fn var_decl(var_name: &str, expr: Expr) -> Stmt {
+        Self::VarDecl { var_name: var_name.to_string(), expr }
     }
 
     pub fn re_assign(var_name: String, expr: Expr) -> Stmt {

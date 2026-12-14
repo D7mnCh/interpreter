@@ -1,15 +1,14 @@
 /*
 set of rules used by parser as valid langauge syntax, repsented as _
-program        → declaration* EOF ;
-declaration    → VarDecl
-               | statement ;
-VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
-statement      → printStmt
+program        → statement* EOF ;
+statement      → VarDecl
+               | printStmt
                | reAssignment
                | block
                | IfStmt ;
+VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statment )? ;
-block          → '{' declaration* '}'
+block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
 expression     → logical_or ;
@@ -122,12 +121,21 @@ impl Parser {
 
 // the actuall parser impl using the recursion descenet method
 impl Parser {
-    fn declaration(&mut self) -> Result<Stmt, ParseError> {
+    fn stmt(&mut self) -> Result<Stmt, ParseError> {
         if self.match_current_token_type_next(&[TokenType::Var]) {
             return self.variable_declaration();
+        } else if self.match_current_token_type_next(&[TokenType::Print]) {
+            return self.print_stmt();
+        } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
+            return self.re_assignment();
+        } else if self.match_current_token_type_next(&[TokenType::LeftBrace]) {
+            return self.block();
+        } else if self.match_current_token_type_next(&[TokenType::If]) {
+            return self.if_stmt();
         }
 
-        self.stmt()
+        // NOTE i think this is unreachable currenlty
+        Err(ParseError::InvalidStmt { token: self.peek_current_token() })
     }
 
     fn variable_declaration(&mut self) -> Result<Stmt, ParseError> {
@@ -149,22 +157,7 @@ impl Parser {
 
         let expr = self.expr_stmt()?;
 
-        Ok(Stmt::var_decl(var_name, expr))
-    }
-
-    fn stmt(&mut self) -> Result<Stmt, ParseError> {
-        if self.match_current_token_type_next(&[TokenType::Print]) {
-            return self.print_stmt();
-        } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
-            return self.re_assignment();
-        } else if self.match_current_token_type_next(&[TokenType::LeftBrace]) {
-            return self.block();
-        } else if self.match_current_token_type_next(&[TokenType::If]) {
-            return self.if_stmt();
-        }
-
-        // NOTE i think this is unreachable
-        Err(ParseError::InvalidStmt { token: self.peek_current_token() })
+        Ok(Stmt::var_decl(&var_name, expr))
     }
 
     fn if_stmt(&mut self) -> Result<Stmt, ParseError> {
@@ -205,7 +198,7 @@ impl Parser {
         // self.is_token_end() to avoid INF loop
         while !self.match_current_token_type_next(&[TokenType::RightBrace]) && !self.is_tokens_end()
         {
-            let stmt = self.declaration()?;
+            let stmt = self.stmt()?;
             stmts.push(stmt);
         }
 
@@ -354,7 +347,7 @@ impl Parser {
     pub fn parse(&mut self) -> Ast {
         let mut statements = Vec::new();
         while !self.is_tokens_end() {
-            match self.declaration().inspect_err(|err| err.report()) {
+            match self.stmt().inspect_err(|err| err.report()) {
                 Ok(statement) => statements.push(statement),
                 Err(_) => _ = self.next_token(),
             };
