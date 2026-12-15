@@ -1,5 +1,5 @@
 # Representing code
-- when turning the source code into tokens, you will transform it into a high-level representation(series of tokens)
+- when turning the source code into tokens, you will transform it into a high-level representation that makes it easier for me to evavulate/execute source code
 - we gotta build a abstract-syntax-tree(AST) that describes any valid syntax pattern for our language
 - that AST is more complexe than that scanner's output, that will allow me turn theme into a bunch of meaningfull data(that where chapter name came from, we will represent our code as a data)
 - AST contain both expressions and statoments

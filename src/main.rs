@@ -1,8 +1,4 @@
-use interpreter::{
-    parser::{Ast, Parser},
-    runtime::interpreter::Interpreter,
-    scanner::Scanner,
-};
+use interpreter::{parser::Parser, runtime::interpreter::Interpreter, scanner::Scanner};
 use std::{
     env, fs,
     io::{self, Result},
@@ -45,10 +41,7 @@ fn run_prompt() {
 fn run(source: String) {
     let source_as_chars = &source.chars().collect::<Vec<char>>();
     let mut scanner = Scanner::new(&source_as_chars);
-    let Ok(tokens) = scanner
-        .tokenize()
-        .inspect_err(|err| err.report())
-    else {
+    let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
         return;
     };
 
@@ -57,7 +50,10 @@ fn run(source: String) {
     println!("tokens -> {token_types_dbg:?}");
 
     let mut parser = Parser::new(tokens);
-    let stmts: Ast = parser.parse();
+    let Ok(stmts) = parser.parse().inspect_err(|err| err.report()) else {
+        return;
+    };
+
     println!("parser -> {:#?}", stmts);
 
     let mut interpreter = Interpreter::default();

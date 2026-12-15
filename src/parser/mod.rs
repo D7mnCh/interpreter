@@ -45,6 +45,7 @@ use stmt::Stmt;
 pub type Ast = Vec<Stmt>;
 
 pub struct Parser {
+    // NOTE I won't mutate tokens, maybe make it as &'static[Token]?
     tokens: Vec<Token>,
     current_token_indx: usize,
 }
@@ -134,8 +135,7 @@ impl Parser {
             return self.if_stmt();
         }
 
-        // NOTE i think this is unreachable currenlty
-        Err(ParseError::InvalidStmt { token: self.peek_current_token() })
+        Err(ParseError::InvalidStmt { line: self.peek_current_token().get_line() })
     }
 
     fn variable_declaration(&mut self) -> Result<Stmt, ParseError> {
@@ -184,7 +184,7 @@ impl Parser {
 
         let expr = self.expr_stmt()?;
 
-        Ok(Stmt::re_assign(var_name, expr))
+        Ok(Stmt::re_assign(&var_name, expr))
     }
 
     fn print_stmt(&mut self) -> Result<Stmt, ParseError> {
@@ -302,8 +302,8 @@ impl Parser {
     fn unary(&mut self) -> Result<Expr, ParseError> {
         // first match if it an unary op or a priamry (need a method?)
         if self.match_current_token_type_next(&[TokenType::Bang, TokenType::Minus]) {
-            let right = self.unary()?;
             let op: UnaryOp = self.prev_token().get_token_type().into();
+            let right = self.unary()?;
 
             return Ok(Expr::unary(op, right));
         }
@@ -319,7 +319,7 @@ impl Parser {
         } else if self.match_current_token_type_next(&[TokenType::StringLiter]) {
             let token = self.prev_token();
             let lexeme = token.get_lexeme();
-            Ok(Expr::string_liter(lexeme.to_owned()))
+            Ok(Expr::string_liter(lexeme))
         } else if self.match_current_token_type_next(&[TokenType::True]) {
             Ok(Expr::bool_liter(true))
         } else if self.match_current_token_type_next(&[TokenType::False]) {
@@ -340,19 +340,20 @@ impl Parser {
             let token = self.prev_token();
             Ok(Expr::ident(token))
         } else {
+            // NOTE idk how to get this error
             Err(ParseError::ExpectedExpr { found: self.peek_current_token() })
         };
     }
 
-    pub fn parse(&mut self) -> Ast {
-        let mut statements = Vec::new();
+    pub fn parse(&mut self) -> Result<Ast, ParseError> {
+        // NOTE i want to build stmts in place if that idiomatic to remove mut
+        let mut stmts = Vec::new();
         while !self.is_tokens_end() {
-            match self.stmt().inspect_err(|err| err.report()) {
-                Ok(statement) => statements.push(statement),
-                Err(_) => _ = self.next_token(),
-            };
+            let stmt = self.stmt()?;
+            stmts.push(stmt);
         }
-        statements
+
+        Ok(stmts)
     }
 }
 
@@ -390,5 +391,132 @@ impl From<TokenType> for UnaryOp {
                 "caller should only convert to UnaryOp if token's is an unary operation variant"
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::error::ParseError;
+    use super::expr::UnaryOp;
+    use super::*;
+    use crate::scanner::Scanner;
+    use std::assert_matches;
+
+    fn parse(buffer: &str) -> Result<Ast, ParseError> {
+        let buffer: Vec<char> = buffer.chars().collect();
+        let mut scanner = Scanner::new(&buffer);
+        let tokens = scanner.tokenize().unwrap();
+
+        Parser::new(tokens).parse()
+    }
+
+    #[test]
+    fn var_declaration_num() {
+        let ast = parse("var x = 123;").unwrap();
+        let ast_expected = Stmt::var_decl("x", Expr::NumLiter(123.));
+        assert_eq!(ast[0], ast_expected);
+    }
+
+    #[test]
+    fn var_declaration_neg_num() {
+        let ast = parse("var x = -456;").unwrap();
+        let ast_expected = Stmt::var_decl("x", Expr::unary(UnaryOp::Neg, Expr::NumLiter(456.)));
+        assert_eq!(ast[0], ast_expected);
+    }
+
+    #[test]
+    fn print() {
+        let ast = parse("print \"Hello World\";").unwrap();
+        let ast_expected = Stmt::print(Expr::string_liter("\"Hello World\""));
+        // NOTE idk why left is "\"....\"" instead of "...."
+        assert_eq!(ast[0], ast_expected);
+    }
+
+    #[test]
+    fn re_assign_num() {
+        let ast = parse("var x = 123; x = 0;").unwrap();
+        let x_value_expected = Stmt::re_assign("x", Expr::NumLiter(0.));
+        assert_eq!(ast[1], x_value_expected);
+    }
+
+    #[test]
+    fn block() {
+        let ast = parse("{var x = 123; x = 0;}").unwrap();
+        let ast_expected: Stmt = Stmt::block(vec![
+            Stmt::var_decl("x", Expr::NumLiter(123.)),
+            Stmt::re_assign("x", Expr::NumLiter(0.)),
+        ]);
+        assert_eq!(ast[0], ast_expected);
+    }
+
+    #[test]
+    fn expected_ident_var_declaration() {
+        let parse_err = parse("var 3901");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::Identifier, .. })
+        )
+    }
+
+    #[test]
+    fn expected_equal_after_ident_var_declaration() {
+        let parse_err = parse("var x >= 10");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::Equal, .. })
+        )
+    }
+
+    #[test]
+    fn expected_equal_after_ident_re_assign() {
+        let parse_err = parse("var x = 0; x <= 10");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::Equal, .. })
+        )
+    }
+
+    #[test]
+    fn expected_closing_right_brace_for_block() {
+        let parse_err = parse("{ var x = 0;");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::RightBrace, .. })
+        )
+    }
+
+    #[test]
+    fn expected_closing_right_paren_for_block() {
+        let parse_err = parse("var x = (-10 + 10");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::RightParen, .. })
+        )
+    }
+
+    #[test]
+    fn invalid_stmt() {
+        let parse_err = parse("10 x lol");
+        assert_matches!(parse_err, Err(ParseError::InvalidStmt { .. }));
+    }
+
+    #[test]
+    fn expected_semicolon() {
+        let parse_err = parse("print 10 ");
+        assert_matches!(
+            parse_err,
+            Err(ParseError::ExpectedToken { expected: TokenType::Semicolon, .. })
+        )
+    }
+
+    #[test]
+    fn if_condition() {
+        let ast = parse("var x = 0; if false x = 123; else x = -20;").unwrap();
+        let ast_expected: Stmt = Stmt::r#if(
+            Expr::BoolLiter(false),
+            Stmt::re_assign("x", Expr::NumLiter(123.)),
+            Some(Stmt::re_assign("x", Expr::unary(UnaryOp::Neg, Expr::NumLiter(20.)))),
+        );
+        assert_eq!(ast[1], ast_expected);
     }
 }

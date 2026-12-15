@@ -17,7 +17,7 @@ use std::fmt::Debug;
 
 // can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) variant, all will have the
 //the same T value(and you don't want that)
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 // Expr == primary rule from the grammar graph
 pub enum Expr {
     NumLiter(f32),
@@ -41,8 +41,8 @@ impl Expr {
         Expr::BoolLiter(value)
     }
 
-    pub fn string_liter(value: String) -> Expr {
-        Expr::StringLiter(value)
+    pub fn string_liter(value: &str) -> Expr {
+        Expr::StringLiter(value.into())
     }
 
     pub fn nil() -> Expr {
@@ -70,7 +70,7 @@ impl Expr {
         match self {
             Expr::NumLiter(value) => format!("{value}"),
             Expr::BoolLiter(value) => format!("{value}"),
-            Expr::StringLiter(value) => value.clone(),
+            Expr::StringLiter(value) => value.to_owned(),
             Expr::Nil => "nil".to_string(),
             Expr::Identifier(token) => format!("{}", token.get_lexeme()),
             Expr::Binary { right, op, left } => {
@@ -89,7 +89,7 @@ impl Expr {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum UnaryOp {
     Neg,
     Not,
@@ -104,7 +104,7 @@ impl UnaryOp {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 // contains arithimitc, logical and comparison operators
 pub enum BinaryOp {
     Add,
@@ -138,21 +138,4 @@ impl BinaryOp {
             Self::Or => "||",
         }
     }
-}
-
-#[test]
-fn creating_an_exprs() {
-    // (+ 1 1) -> 1 + 1
-    // as you notice, it's kinda look like lisp :O
-
-    let expr_1 = Expr::binary(Expr::num_liter(1.), BinaryOp::Add, Expr::num_liter(1.));
-    assert_eq!(expr_1.pretty(), "(+ 1 1)".to_string());
-
-    // (/ (group (+ 1 1)) 2) -> (1 + 1) / 2
-    let expr_2 = Expr::binary(
-        Expr::grouping(Expr::binary(Expr::num_liter(1.), BinaryOp::Add, Expr::num_liter(1.))),
-        BinaryOp::Div,
-        Expr::num_liter(2.),
-    );
-    assert_eq!(expr_2.pretty(), "(/ (group (+ 1 1)) 2)".to_string());
 }

@@ -1,7 +1,7 @@
 use super::expr::Expr;
 use std::fmt::Debug;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum Stmt {
     Print(Expr),
     VarDecl { var_name: String, expr: Expr },
@@ -31,8 +31,8 @@ impl Stmt {
         Self::VarDecl { var_name: var_name.to_string(), expr }
     }
 
-    pub fn re_assign(var_name: String, expr: Expr) -> Stmt {
-        Self::ReAssing { var_name, expr }
+    pub fn re_assign(var_name: &str, expr: Expr) -> Stmt {
+        Self::ReAssing { var_name: var_name.to_string(), expr }
     }
 }
 
@@ -44,12 +44,12 @@ impl Debug for Stmt {
                 f.debug_tuple("if").field(&expr).field(&stmt).field(&else_stmt).finish()
             }
             Stmt::Block(stmt) => f.debug_tuple("block").field(&stmt).finish(),
-            Stmt::Print(expr) => f.debug_tuple("Print").field(&expr.pretty()).finish(),
+            Stmt::Print(expr) => f.debug_tuple("Print").field(&expr).finish(),
             Stmt::VarDecl { var_name, expr } => {
-                f.debug_tuple("VarDecl").field(&var_name).field(&expr.pretty()).finish()
+                f.debug_tuple("VarDecl").field(&var_name).field(&expr).finish()
             }
             Stmt::ReAssing { var_name, expr } => {
-                f.debug_tuple("ReAssign").field(&var_name).field(&expr.pretty()).finish()
+                f.debug_tuple("ReAssign").field(&var_name).field(&expr).finish()
             }
             #[allow(unreachable_patterns)]
             _ => todo!(),

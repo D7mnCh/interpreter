@@ -5,7 +5,7 @@ pub enum ParseError {
     ExpectedExpr { found: Token },
     // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
-    InvalidStmt { token: Token },
+    InvalidStmt { line: usize },
 }
 
 impl ParseError {
@@ -31,8 +31,8 @@ impl ParseError {
                 self.at_which_line(&found),
                 found.get_lexeme()
             ),
-            Self::InvalidStmt { token } => {
-                eprintln!("[Parse Error] Invalid Statement at line {}", token.get_line())
+            Self::InvalidStmt { line } => {
+                eprintln!("[Parse Error] Invalid Statement at line {line}")
             }
         }
     }
