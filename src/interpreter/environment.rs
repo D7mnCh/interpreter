@@ -5,7 +5,6 @@ use std::collections::HashMap;
 pub struct Environment {
     // envirnomet should use lox value cuz used in a runtime context
     pub vars: HashMap<String, LoxValue>,
-    // child take ownership for a bit and then return it back after getted deconstructed
     pub enclosing: Option<Box<Environment>>,
 }
 

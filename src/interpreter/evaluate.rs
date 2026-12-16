@@ -24,12 +24,16 @@ impl LoxValue {
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
             Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
+
             Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
             Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
+
             Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
         };
     }
 
+    // NOTE can combine match tuple instead of nested match!
+    // NOTE i suggest myself to refectore after building tests
     fn handle_binary_op(
         left: Box<Expr>,
         op: BinaryOp,
@@ -40,12 +44,8 @@ impl LoxValue {
         let left = LoxValue::evaluate(*left, &env)?;
         let right = LoxValue::evaluate(*right, &env)?;
 
-        /*
-        i was checking l and r on a separate function, and extract in another function
-        that leads to unnessesery unreachable!() (cuz used two match expr), and the extraction
-        function is useless cuz i did the extraction of enum's variant value in other function rather
-        then in place (like what -.-)
-        */
+        // c0e8c0641a6ea3b5c94887552d2004e4c7ee8970(old impl) i was check LoxValue Type and then
+        // extract value from that type in two different functions rather then doing match expr
         match op {
             // handle arithmetic operations
             BinaryOp::Sub => match (left, right) {
@@ -171,16 +171,12 @@ impl LoxValue {
     ) -> Result<LoxValue, RuntimeError> {
         let right = LoxValue::evaluate(*right, &env)?;
 
-        match op {
-            UnaryOp::Neg => match right {
-                LoxValue::Number(value) => Ok(LoxValue::Number(-value)),
-                _ => Err(RuntimeError::UnaryOpInvalidNumber),
-            },
+        match (op, right) {
+            (UnaryOp::Neg, LoxValue::Number(value)) => Ok(LoxValue::Number(-value)),
+            (UnaryOp::Neg, _) => Err(RuntimeError::UnaryOpInvalidNumber),
 
-            UnaryOp::Not => match right {
-                LoxValue::Bool(value) => Ok(LoxValue::Bool(!value)),
-                _ => Err(RuntimeError::UnaryOpMustBeBool),
-            },
+            (UnaryOp::Not, LoxValue::Bool(value)) => Ok(LoxValue::Bool(!value)),
+            (UnaryOp::Not, _) => Err(RuntimeError::UnaryOpMustBeBool),
         }
     }
 }
@@ -194,4 +190,10 @@ impl LoxValue {
             LoxValue::Nil => format!("Nil"),
         }
     }
+}
+
+// TODO
+#[cfg(test)]
+mod tests {
+    use super::*;
 }

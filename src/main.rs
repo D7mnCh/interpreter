@@ -1,4 +1,4 @@
-use interpreter::{parser::Parser, runtime::interpreter::Interpreter, scanner::Scanner};
+use interpreter::{parser::Parser,interpreter::Interpreter, scanner::Scanner};
 use std::{
     env, fs,
     io::{self, Result},

@@ -1,4 +1,10 @@
-use super::{environment::Environment, error::RuntimeError, evaluate::LoxValue};
+pub mod environment;
+mod error;
+pub mod evaluate;
+
+use environment::Environment;
+use error::RuntimeError;
+use evaluate::LoxValue;
 use crate::parser::{Ast, stmt::Stmt};
 
 #[derive(Default)]
