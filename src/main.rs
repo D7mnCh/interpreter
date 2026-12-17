@@ -1,4 +1,4 @@
-use interpreter::{parser::Parser,interpreter::Interpreter, scanner::Scanner};
+use interpreter::{interpreter::Interpreter, parser::Parser, scanner::Scanner};
 use std::{
     env, fs,
     io::{self, Result},
@@ -10,31 +10,24 @@ fn main() -> Result<()> {
     env should be at runtime without dropping, constructed before run (especially
     before run_prompt(REPL)) cuz env needs to live as long as the program
     */
-    if args.len() == 1 {
-        run_prompt();
-    } else if args.len() == 2 {
-        if args[1] == "--help" {
-            println!("Usage: cargo run -- <file>.rlox");
-        } else {
+    match args.len() {
+        1 => run_prompt()?,
+        2 if args[1] == "--help" => println!("Usage: cargo run -- <file>.lox"),
+        2 => {
             let source = fs::read_to_string(args[1].clone())?;
             run(source);
         }
+        _ => (),
     }
+
     Ok(())
 }
 
-fn run_prompt() {
+fn run_prompt() -> Result<()> {
     loop {
         let mut line = String::new();
-        match io::stdin().read_line(&mut line) {
-            Ok(0) => break,
-            Err(err) => {
-                eprintln!("{err}");
-                break;
-            }
-
-            Ok(_) => run(line),
-        }
+        let _ = io::stdin().read_line(&mut line)?;
+        run(line)
     }
 }
 
