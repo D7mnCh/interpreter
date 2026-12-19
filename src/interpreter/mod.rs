@@ -67,16 +67,36 @@ impl Interpreter {
                 match value {
                     LoxValue::Bool(true) => self.execute(*stmt)?,
                     LoxValue::Bool(false) if let Some(stmt) = else_stmt => {
+                        dbg!();
                         self.execute(*stmt)?;
                     }
                     LoxValue::Bool(false) => (),
-                    _ => return Err(RuntimeError::InvalidIfCondition),
+                    _ => return Err(RuntimeError::IfConditionMustBeBool),
                 }
 
                 Ok(())
             }
+
             #[allow(unreachable_patterns)]
             _ => todo!(),
         }
     }
+}
+
+#[cfg(test)]
+mod test {
+
+//     #[test]
+//     fn variable_undeclared () {
+//         use crate::scanner::token::{Token, TokenType};
+//
+//         let env = Environment::default(); // doesn't store any
+//         let token = Token::new(TokenType::Identifier, "x", 1, 1);
+//         let expr = Expr::Identifier(token);
+//         let eval_error = LoxValue::evaluate(expr, &env);
+//
+//         let expect_error = Err(RuntimeError::VariableUndeclared);
+//
+//         assert_eq!(eval_error, expect_error);
+//     }
 }

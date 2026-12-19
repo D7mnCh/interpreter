@@ -24,10 +24,8 @@ impl LoxValue {
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
             Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
-
             Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
             Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
-
             Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
         };
     }
@@ -173,7 +171,7 @@ impl LoxValue {
 
         match (op, right) {
             (UnaryOp::Neg, LoxValue::Number(value)) => Ok(LoxValue::Number(-value)),
-            (UnaryOp::Neg, _) => Err(RuntimeError::UnaryOpInvalidNumber),
+            (UnaryOp::Neg, _) => Err(RuntimeError::UnaryOpMustBeNumber),
 
             (UnaryOp::Not, LoxValue::Bool(value)) => Ok(LoxValue::Bool(!value)),
             (UnaryOp::Not, _) => Err(RuntimeError::UnaryOpMustBeBool),
@@ -192,9 +190,9 @@ impl LoxValue {
     }
 }
 
-// TODO errors tests.
 /* NOTE first lines keeps repeting on every test function. don't use parse fn from parse unit tests cuz
 it give Stmt but i do want Expr. */
+// these tests for expr evaluation and for stmt execution
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -336,5 +334,90 @@ mod tests {
         let expect_value = LoxValue::Number(9.);
 
         assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn binary_op_invalid_arithmtic_opaeration () {
+        // false + 1 -> error
+
+        let env = Environment::default();
+        let (left, op, right) = (Expr::bool_liter(false), BinaryOp::Add, Expr::num_liter(1.));
+        let expr = Expr::binary(left, op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn binary_op_invalid_comparison () {
+        // "Hello" > 1 -> error
+
+        let env = Environment::default();
+        let (left, op, right) = (Expr::string_liter("Hello"), BinaryOp::Gt, Expr::num_liter(1.));
+        let expr = Expr::binary(left, op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::BinaryOpInvalidComparison);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn binary_op_divided_by_zero () {
+        // 100/0 -> error
+
+        let env = Environment::default();
+        let (left, op, right) = (Expr::num_liter(100.), BinaryOp::Div, Expr::num_liter(0.));
+        let expr = Expr::binary(left, op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::BinaryOpDividedByZero);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn binary_op_and_operands_must_be_bool () {
+        // true && 1 -> error
+        // same as having ||
+
+        let env = Environment::default();
+        let (left, op, right) = (Expr::bool_liter(true), BinaryOp::And, Expr::num_liter(1.));
+        let expr = Expr::binary(left, op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::BinaryOpOperandsMustBeBool);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn unary_op_invalid_number () {
+        // -, "hack" -> error
+
+        let env = Environment::default();
+        let (op, right) = (UnaryOp::Neg, Expr::string_liter("hack"));
+        let expr = Expr::unary(op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::UnaryOpMustBeNumber);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn unary_op_must_be_bool () {
+        // !, 1 -> error
+
+        let env = Environment::default();
+        let (op, right) = (UnaryOp::Not, Expr::num_liter(1.));
+        let expr = Expr::unary(op, right);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::UnaryOpMustBeBool);
+
+        assert_eq!(eval_error, expect_error);
     }
 }

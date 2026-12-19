@@ -24,15 +24,6 @@ primary        → NUMBER | STRING | "true" | "false" | "nil"
                | '(' expression ')' | IDENTIFIAR ;
 */
 
-/*
-TODO:
-    - impl logical_or logical_and in parser
-    - impl tests
-    - report error in place if doesn't need context
-NOTE
-    - error handling is kinda bad
-*/
-
 mod error;
 pub mod expr;
 pub mod stmt;

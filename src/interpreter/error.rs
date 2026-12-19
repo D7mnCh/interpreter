@@ -1,18 +1,17 @@
 // TODO: Metadata
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum RuntimeError {
     BinaryOpInvalidArithmticOpaeration,
     BinaryOpInvalidComparison,
     BinaryOpDividedByZero,
-    BinaryOpMustBothBeBool,
     BinaryOpOperandsMustBeBool,
 
-    UnaryOpInvalidNumber,
+    UnaryOpMustBeNumber,
     UnaryOpMustBeBool,
 
     VariableUndeclared,
 
-    InvalidIfCondition,
+    IfConditionMustBeBool,
 }
 
 impl RuntimeError {
@@ -24,14 +23,11 @@ impl RuntimeError {
             RuntimeError::BinaryOpDividedByZero => {
                 eprintln!("[Runtime Error]: Diveded by zero")
             }
-            RuntimeError::UnaryOpInvalidNumber => {
+            RuntimeError::UnaryOpMustBeNumber => {
                 eprintln!("[Runtime Error]: Expected numbers")
             }
             RuntimeError::UnaryOpMustBeBool => {
                 eprintln!("[Runtime Error]: Expected bool")
-            }
-            RuntimeError::BinaryOpMustBothBeBool => {
-                eprintln!("[Runtime Error]: Expected both to be bool")
             }
             RuntimeError::BinaryOpInvalidComparison => {
                 eprintln!("[Runtime Error]: Invalid comparison")
@@ -42,8 +38,8 @@ impl RuntimeError {
             RuntimeError::VariableUndeclared => {
                 eprintln!("[Runtime Error]: Try of use of undeclared variable")
             }
-            RuntimeError::InvalidIfCondition => {
-                eprintln!("[Runtime Error]: Invalid if condition")
+            RuntimeError::IfConditionMustBeBool => {
+                eprintln!("[Runtime Error]: Invalid if condition, condition must be bool")
             }
         }
     }
