@@ -1,4 +1,5 @@
-// TODO: give info for debug
+// TODO: Metadata
+#[derive(Debug)]
 pub enum RuntimeError {
     BinaryOpInvalidArithmticOpaeration,
     BinaryOpInvalidComparison,

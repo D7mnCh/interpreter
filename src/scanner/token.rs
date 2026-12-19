@@ -13,11 +13,11 @@ impl Token {
         //i could just continue or do early return when face None situation
         token_type: TokenType,
         // get literal from lexeme
-        lexeme: String,
+        lexeme: &str,
         line: usize,
         lexeme_pos_current_line: usize,
     ) -> Self {
-        Self { token_type, lexeme, line, lexeme_pos_current_line }
+        Self { token_type, lexeme: lexeme.to_string(), line, lexeme_pos_current_line }
     }
 
     pub fn get_token_type(&self) -> TokenType {

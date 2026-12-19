@@ -115,7 +115,7 @@ impl Parser {
 
     // TODO:
     // NOTE: need tracking
-    fn pretty(&self) -> String {
+    fn _pretty(&self) -> String {
         todo!()
     }
 }
@@ -497,6 +497,9 @@ mod test {
     #[test]
     fn invalid_stmt() {
         let parse_err = parse("10 x lol");
+        assert_matches!(parse_err, Err(ParseError::InvalidStmt { .. }));
+
+        let parse_err = parse("true");
         assert_matches!(parse_err, Err(ParseError::InvalidStmt { .. }));
     }
 

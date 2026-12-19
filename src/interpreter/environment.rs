@@ -13,8 +13,8 @@ impl Environment {
         Self { vars: HashMap::new(), enclosing: Some(Box::new(enclosing)) }
     }
 
-    pub fn define_var(&mut self, var_name: &str, expr: LoxValue) {
-        self.vars.insert(String::from(var_name), expr);
+    pub fn define_var(&mut self, var_name: &str, lox_value: LoxValue) {
+        self.vars.insert(String::from(var_name), lox_value);
     }
 
     pub fn get_var_value(&self, var_name: &str) -> Result<&LoxValue, RuntimeError> {

@@ -192,8 +192,149 @@ impl LoxValue {
     }
 }
 
-// TODO
+// TODO errors tests.
+/* NOTE first lines keeps repeting on every test function. don't use parse fn from parse unit tests cuz
+it give Stmt but i do want Expr. */
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::parser::expr::Expr;
+
+    #[test]
+    fn eval_lox_num() {
+        let env = Environment::default();
+        let expr = Expr::NumLiter(10.);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Number(10.);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_string() {
+        let env = Environment::default();
+        let expr = Expr::StringLiter("Hello".to_owned());
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::String("Hello".to_owned());
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_bool() {
+        let env = Environment::default();
+        let expr = Expr::BoolLiter(false);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Bool(false);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_nil() {
+        let env = Environment::default();
+        let expr = Expr::Nil;
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Nil;
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_ident_stores_number() {
+        use crate::scanner::token::{Token, TokenType};
+
+        let mut env = Environment::default();
+        env.define_var("x", LoxValue::Number(10.));
+        let token = Token::new(TokenType::Identifier, "x", 1, 1);
+        let expr = Expr::Identifier(token);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Number(10.);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_unary_number() {
+        // -, 99 -> -99
+
+        let env = Environment::default();
+        let (op, right) = (UnaryOp::Neg, Expr::NumLiter(99.));
+        let expr = Expr::unary(op, right);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Number(-99.);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_binary_number() {
+        // 0 > -1 -> true
+
+        let env = Environment::default();
+        let (left, op, right) = (Expr::NumLiter(0.), BinaryOp::Gt, Expr::NumLiter(-1.));
+        let expr = Expr::binary(left, op, right);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Bool(true);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_binary_cmp_strings() {
+        // "hi" == "pp" -> true
+
+        let env = Environment::default();
+        let (left, op, right) =
+            (Expr::string_liter("hi"), BinaryOp::EqEq, Expr::string_liter("pp"));
+        let expr = Expr::binary(left, op, right);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Bool(false);
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_binary_add_strings() {
+        // "he" + "llo" -> "hello"
+
+        let env = Environment::default();
+        let (left, op, right) =
+            (Expr::string_liter("he"), BinaryOp::Add, Expr::string_liter("llo"));
+        let expr = Expr::binary(left, op, right);
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::String("hello".to_owned());
+
+        assert_eq!(value, expect_value);
+    }
+
+    #[test]
+    fn eval_lox_group() {
+        // (1 + 2) * 3
+
+        // (1 + 2)
+        let (left, op, right) = (Expr::NumLiter(1.), BinaryOp::Add, Expr::NumLiter(2.));
+        let expr_add = Expr::binary(left, op, right);
+        let expr_group = Expr::grouping(expr_add);
+
+        // .. * 3
+        let (left, op, right) = (expr_group, BinaryOp::Mul, Expr::NumLiter(3.));
+        let expr = Expr::binary(left, op, right);
+
+        let env = Environment::default();
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        let expect_value = LoxValue::Number(9.);
+
+        assert_eq!(value, expect_value);
+    }
 }

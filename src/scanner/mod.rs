@@ -314,14 +314,14 @@ impl<'a> Scanner<'a> {
             };
             let token_type = scan_result?;
 
-            let lexeme =
+            let lexeme: String =
                 self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect();
-            let token = Token::new(token_type, lexeme, self.line, self.lexeme_pos_current_line);
+            let token = Token::new(token_type, &lexeme, self.line, self.lexeme_pos_current_line);
             tokens.push(token);
         }
 
         let token =
-            Token::new(TokenType::Eof, String::new(), self.line, self.lexeme_pos_current_line);
+            Token::new(TokenType::Eof, &String::new(), self.line, self.lexeme_pos_current_line);
         tokens.push(token);
 
         return Ok(tokens);
