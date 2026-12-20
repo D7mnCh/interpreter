@@ -7,16 +7,18 @@ pub enum Stmt {
     VarDecl { var_name: String, expr: Expr },
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
-    If { expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
+    If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
 }
 
 impl Stmt {
-    pub fn r#if(expr: Expr, stmt: Stmt, else_stmt: Option<Stmt>) -> Self {
+    pub fn r#if(condition_expr: Expr, stmt: Stmt, else_stmt: Option<Stmt>) -> Self {
         match else_stmt {
-            Some(else_stmt) => {
-                Self::If { expr, stmt: Box::new(stmt), else_stmt: Some(Box::new(else_stmt)) }
-            }
-            None => Self::If { expr, stmt: Box::new(stmt), else_stmt: None },
+            Some(else_stmt) => Self::If {
+                condition_expr,
+                stmt: Box::new(stmt),
+                else_stmt: Some(Box::new(else_stmt)),
+            },
+            None => Self::If { condition_expr, stmt: Box::new(stmt), else_stmt: None },
         }
     }
     pub fn block(stmts: Vec<Stmt>) -> Stmt {
@@ -40,8 +42,8 @@ impl Stmt {
 impl Debug for Stmt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Stmt::If { expr, stmt, else_stmt } => {
-                f.debug_tuple("if").field(&expr).field(&stmt).field(&else_stmt).finish()
+            Stmt::If { condition_expr, stmt, else_stmt } => {
+                f.debug_tuple("if").field(&condition_expr).field(&stmt).field(&else_stmt).finish()
             }
             Stmt::Block(stmt) => f.debug_tuple("block").field(&stmt).finish(),
             Stmt::Print(expr) => f.debug_tuple("Print").field(&expr).finish(),

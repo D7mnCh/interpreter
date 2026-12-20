@@ -190,13 +190,26 @@ impl LoxValue {
     }
 }
 
-/* NOTE first lines keeps repeting on every test function. don't use parse fn from parse unit tests cuz
-it give Stmt but i do want Expr. */
-// these tests for expr evaluation and for stmt execution
+// these tests for expr evaluation and not for stmt execution
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::parser::expr::Expr;
+
+    // TODO use to remove repetition
+    fn _assert_eval(expr: Expr, expected: LoxValue) {
+        let env = Environment::default();
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        assert_eq!(value, expected);
+    }
+
+    // TODO use to remove repetition
+    fn _assert_eval_with_env(expr: Expr, expected: LoxValue, env: &Environment) {
+        let value = LoxValue::evaluate(expr, &env).unwrap();
+
+        assert_eq!(value, expected);
+    }
 
     #[test]
     fn eval_lox_num() {
@@ -337,7 +350,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_invalid_arithmtic_opaeration () {
+    fn binary_op_invalid_arithmtic_opaeration() {
         // false + 1 -> error
 
         let env = Environment::default();
@@ -351,7 +364,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_invalid_comparison () {
+    fn binary_op_invalid_comparison() {
         // "Hello" > 1 -> error
 
         let env = Environment::default();
@@ -365,7 +378,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_divided_by_zero () {
+    fn binary_op_divided_by_zero() {
         // 100/0 -> error
 
         let env = Environment::default();
@@ -379,7 +392,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_and_operands_must_be_bool () {
+    fn binary_op_and_operands_must_be_bool() {
         // true && 1 -> error
         // same as having ||
 
@@ -394,7 +407,7 @@ mod tests {
     }
 
     #[test]
-    fn unary_op_invalid_number () {
+    fn unary_op_invalid_number() {
         // -, "hack" -> error
 
         let env = Environment::default();
@@ -408,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn unary_op_must_be_bool () {
+    fn unary_op_must_be_bool() {
         // !, 1 -> error
 
         let env = Environment::default();
@@ -417,6 +430,20 @@ mod tests {
         let eval_error = LoxValue::evaluate(expr, &env);
 
         let expect_error = Err(RuntimeError::UnaryOpMustBeBool);
+
+        assert_eq!(eval_error, expect_error);
+    }
+
+    #[test]
+    fn variable_undeclared() {
+        use crate::scanner::token::{Token, TokenType};
+
+        let env = Environment::default(); // doesn't store any
+        let token = Token::new(TokenType::Identifier, "x", 1, 1);
+        let expr = Expr::Identifier(token);
+        let eval_error = LoxValue::evaluate(expr, &env);
+
+        let expect_error = Err(RuntimeError::VariableUndeclared);
 
         assert_eq!(eval_error, expect_error);
     }
