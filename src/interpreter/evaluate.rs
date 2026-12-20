@@ -1,5 +1,3 @@
-// TODO: tests
-
 use super::{environment::Environment, error::RuntimeError};
 use crate::parser::expr::{BinaryOp, Expr, UnaryOp};
 

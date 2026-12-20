@@ -53,8 +53,6 @@ impl Debug for Stmt {
             Stmt::ReAssing { var_name, expr } => {
                 f.debug_tuple("ReAssign").field(&var_name).field(&expr).finish()
             }
-            #[allow(unreachable_patterns)]
-            _ => todo!(),
         }
     }
 }

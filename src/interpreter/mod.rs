@@ -78,9 +78,6 @@ impl Interpreter {
 
                 Ok(())
             }
-
-            #[allow(unreachable_patterns)]
-            _ => todo!(),
         }
     }
 }

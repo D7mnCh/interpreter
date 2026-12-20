@@ -103,12 +103,6 @@ impl Parser {
 
         Ok(expr)
     }
-
-    // TODO:
-    // NOTE: need tracking
-    fn _pretty(&self) -> String {
-        todo!()
-    }
 }
 
 // the actuall parser impl using the recursion descenet method
