@@ -333,7 +333,7 @@ impl Parser {
             // did handle if trying to access of an undeclared variable at runtime
         } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
             let token = self.prev_token();
-            Ok(Expr::ident(token))
+            Ok(Expr::ident(token.get_lexeme()))
         } else {
             // NOTE idk how to get this error
             Err(ParseError::ExpectedExpr { found: self.peek_current_token() })
@@ -460,14 +460,14 @@ mod test {
     fn while_condition() {
         let ast = parse("var x = 0;\nwhile x < 2 x = x + 1;").unwrap();
         let while_condition = Expr::binary(
-            Expr::ident(Token::new(TokenType::Identifier, "x", 2, 7)),
+            Expr::ident("x"),
             BinaryOp::Lt,
             Expr::num_liter(2.),
         );
         let while_body = Stmt::re_assign(
             "x",
             Expr::binary(
-                Expr::ident(Token::new(TokenType::Identifier, "x", 2, 17)),
+                Expr::ident("x"),
                 BinaryOp::Add,
                 Expr::num_liter(1.),
             ),

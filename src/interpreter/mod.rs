@@ -102,7 +102,6 @@ impl Interpreter {
 mod test {
     use super::*;
     use crate::parser::{expr::{Expr, BinaryOp}, stmt::Stmt};
-    use crate::scanner::token::{Token, TokenType};
 
     #[test]
     fn exec_print() {
@@ -210,14 +209,14 @@ mod test {
         stmts.push(var_dec_stmt);
 
         let while_condition = Expr::binary(
-            Expr::ident(Token::new(TokenType::Identifier, "x", 2, 7)),
+            Expr::ident("x"),
             BinaryOp::Lt,
             Expr::num_liter(2.),
         );
         let while_body = Stmt::re_assign(
             "x",
             Expr::binary(
-                Expr::ident(Token::new(TokenType::Identifier, "x", 2, 17)),
+                Expr::ident("x"),
                 BinaryOp::Add,
                 Expr::num_liter(1.),
             ),

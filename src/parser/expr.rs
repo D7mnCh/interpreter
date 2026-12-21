@@ -1,5 +1,5 @@
 /*
-Ast represented in _
+expression representation
 expression     → literal
                | unary
                | binary
@@ -12,7 +12,6 @@ operator       → "==" | "!=" | "<" | "<=" | ">" | ">="
                | "+"  | "-"  | "*" | "/" ;
 */
 
-use crate::scanner::token::Token;
 use std::fmt::Debug;
 
 // can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) variant, all will have the
@@ -24,7 +23,7 @@ pub enum Expr {
     StringLiter(String),
     BoolLiter(bool),
     // Identifier(Token) used to get the value of that ident from that Token
-    Identifier(Token), // NOTE why not String ?
+    Identifier(String),
     Nil,
     Unary { op: UnaryOp, right: Box<Expr> },
     Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
@@ -49,8 +48,8 @@ impl Expr {
         Expr::Nil
     }
 
-    pub fn ident(token: Token) -> Expr {
-        Expr::Identifier(token)
+    pub fn ident(ident: &str) -> Expr {
+        Expr::Identifier(ident.to_owned())
     }
 
     pub fn binary(left: Expr, op: BinaryOp, right: Expr) -> Expr {
@@ -74,7 +73,7 @@ impl Expr {
             Expr::BoolLiter(value) => format!("{value}"),
             Expr::StringLiter(value) => value.to_owned(),
             Expr::Nil => "nil".to_string(),
-            Expr::Identifier(token) => format!("{}", token.get_lexeme()),
+            Expr::Identifier(ident) => ident.to_owned(),
             Expr::Binary { right, op, left } => {
                 format!(
                     "({op} {left} {right})",

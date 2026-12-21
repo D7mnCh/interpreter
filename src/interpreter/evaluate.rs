@@ -21,7 +21,7 @@ impl LoxValue {
             Expr::StringLiter(liter) => Ok(LoxValue::String(liter)),
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
-            Expr::Identifier(token) => env.get_var_value(token.get_lexeme()).cloned(),
+            Expr::Identifier(ident) => env.get_var_value(&ident).cloned(),
             Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
             Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
             Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
@@ -255,12 +255,9 @@ mod tests {
 
     #[test]
     fn eval_lox_ident_stores_number() {
-        use crate::scanner::token::{Token, TokenType};
-
         let mut env = Environment::default();
         env.define_var("x", LoxValue::Number(10.));
-        let token = Token::new(TokenType::Identifier, "x", 1, 1);
-        let expr = Expr::Identifier(token);
+        let expr = Expr::ident("x");
         let value = LoxValue::evaluate(expr, &env).unwrap();
 
         let expect_value = LoxValue::Number(10.);
@@ -434,11 +431,8 @@ mod tests {
 
     #[test]
     fn variable_undeclared() {
-        use crate::scanner::token::{Token, TokenType};
-
         let env = Environment::default(); // doesn't store any
-        let token = Token::new(TokenType::Identifier, "x", 1, 1);
-        let expr = Expr::Identifier(token);
+        let expr = Expr::ident("x");
         let eval_error = LoxValue::evaluate(expr, &env);
 
         let expect_error = Err(RuntimeError::VariableUndeclared);
