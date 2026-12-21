@@ -38,7 +38,7 @@ impl<'a> Scanner<'a> {
         //compacted together like var=10, i've to impl the current approach and i think it make the
         //code a bit noisy, solution is to scan char by char without using lines()
         let character = self.next_char();
-        return match character {
+        match character {
             '(' => Some(Ok(TokenType::LeftParen)),
             ')' => Some(Ok(TokenType::RightParen)),
             '{' => Some(Ok(TokenType::LeftBrace)),
@@ -133,7 +133,7 @@ impl<'a> Scanner<'a> {
                     column: self.lexeme_pos_current_line,
                 }))
             }
-        };
+        }
     }
 
     fn is_comment(&mut self) -> bool {
@@ -184,20 +184,20 @@ impl<'a> Scanner<'a> {
             self.source[self.start_lexeme_indx..self.current_char_indx].iter().collect::<String>();
 
         let Some((_, keyword_as_ty)) = [
-            (("end".to_string(), TokenType::End)),
-            (("struct".to_string(), TokenType::Struct)),
-            (("if".to_string(), TokenType::If)),
-            (("else".to_string(), TokenType::Else)),
-            (("false".to_string(), TokenType::False)),
-            (("true".to_string(), TokenType::True)),
-            (("func".to_string(), TokenType::Func)),
-            (("for".to_string(), TokenType::For)),
-            (("nil".to_string(), TokenType::Nil)),
-            (("print".to_string(), TokenType::Print)),
-            (("return".to_string(), TokenType::Return)),
-            (("self".to_string(), TokenType::SelfKeyword)),
-            (("var".to_string(), TokenType::Var)),
-            (("while".to_string(), TokenType::While)),
+            ("end".to_string(), TokenType::End),
+            ("struct".to_string(), TokenType::Struct),
+            ("if".to_string(), TokenType::If),
+            ("else".to_string(), TokenType::Else),
+            ("false".to_string(), TokenType::False),
+            ("true".to_string(), TokenType::True),
+            ("func".to_string(), TokenType::Func),
+            ("for".to_string(), TokenType::For),
+            ("nil".to_string(), TokenType::Nil),
+            ("print".to_string(), TokenType::Print),
+            ("return".to_string(), TokenType::Return),
+            ("self".to_string(), TokenType::SelfKeyword),
+            ("var".to_string(), TokenType::Var),
+            ("while".to_string(), TokenType::While),
         ]
         .into_iter()
         .find(|(keyword_as_lexeme, _)| *keyword_as_lexeme == lexeme) else {
@@ -230,7 +230,7 @@ impl<'a> Scanner<'a> {
             });
         }
 
-        return Ok(TokenType::Number);
+        Ok(TokenType::Number)
     }
 
     fn scan_string(&mut self) -> Result<TokenType, ScanError> {
@@ -261,11 +261,11 @@ impl<'a> Scanner<'a> {
     // peek will not consume/increment current char/char index like next_char
     fn peek_current(&self) -> char {
         assert!(!self.is_eof());
-        return self.source[self.current_char_indx];
+        self.source[self.current_char_indx]
     }
 
     fn peek_next(&self) -> char {
-        return self.source[self.current_char_indx + 1];
+        self.source[self.current_char_indx + 1]
     }
 
     // the returned  previous char
@@ -321,10 +321,10 @@ impl<'a> Scanner<'a> {
         }
 
         let token =
-            Token::new(TokenType::Eof, &String::new(), self.line, self.lexeme_pos_current_line);
+            Token::new(TokenType::Eof, "", self.line, self.lexeme_pos_current_line);
         tokens.push(token);
 
-        return Ok(tokens);
+        Ok(tokens)
     }
 }
 

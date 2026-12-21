@@ -22,13 +22,13 @@ impl ParseError {
         match self {
             Self::ExpectedToken { expected, found } => eprintln!(
                 "[Parse Error] {}: Expected '{}', found '{}'",
-                self.at_which_line(&found),
+                self.at_which_line(found),
                 expected.as_str(),
                 found.get_lexeme()
             ),
             Self::ExpectedExpr { found } => eprintln!(
                 "[Parse Error] {} Expected expr, found \"{}\"",
-                self.at_which_line(&found),
+                self.at_which_line(found),
                 found.get_lexeme()
             ),
             Self::InvalidStmt { line } => {

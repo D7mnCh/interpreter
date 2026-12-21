@@ -16,29 +16,29 @@ impl LoxValue {
     one of those 4 types, else runtime error
     */
     pub fn evaluate(expr: Expr, env: &Environment) -> Result<LoxValue, RuntimeError> {
-        return match expr {
+        match expr {
             Expr::NumLiter(liter) => Ok(LoxValue::Number(liter)),
             Expr::StringLiter(liter) => Ok(LoxValue::String(liter)),
             Expr::BoolLiter(liter) => Ok(LoxValue::Bool(liter)),
             Expr::Nil => Ok(LoxValue::Nil),
             Expr::Identifier(ident) => env.get_var_value(&ident).cloned(),
-            Expr::Unary { op, right } => Self::handle_unary_op(op, right, &env),
-            Expr::Binary { left, op, right } => Self::handle_binary_op(left, op, right, &env),
-            Expr::Grouping(expr) => LoxValue::evaluate(*expr, &env),
-        };
+            Expr::Unary { op, right } => Self::handle_unary_op(op, *right, env),
+            Expr::Binary { left, op, right } => Self::handle_binary_op(*left, op, *right, env),
+            Expr::Grouping(expr) => LoxValue::evaluate(*expr, env),
+        }
     }
 
     // NOTE can combine match tuple instead of nested match!
     // NOTE i suggest myself to refectore after building tests
     fn handle_binary_op(
-        left: Box<Expr>,
+        left: Expr,
         op: BinaryOp,
-        right: Box<Expr>,
+        right: Expr,
         env: &Environment,
     ) -> Result<LoxValue, RuntimeError> {
         // i should begin with left for some reason
-        let left = LoxValue::evaluate(*left, &env)?;
-        let right = LoxValue::evaluate(*right, &env)?;
+        let left = LoxValue::evaluate(left, env)?;
+        let right = LoxValue::evaluate(right, env)?;
 
         // c0e8c0641a6ea3b5c94887552d2004e4c7ee8970(old impl) i was check LoxValue Type and then
         // extract value from that type in two different functions rather then doing match expr
@@ -49,7 +49,7 @@ impl LoxValue {
                     Ok(LoxValue::Number(left - right))
                 }
                 _ => {
-                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
                 }
             },
             BinaryOp::Mul => match (left, right) {
@@ -57,19 +57,19 @@ impl LoxValue {
                     Ok(LoxValue::Number(left * right))
                 }
                 _ => {
-                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
                 }
             },
 
             BinaryOp::Div => match (left, right) {
-                (LoxValue::Number(_), LoxValue::Number(right)) if right == 0. => {
-                    return Err(RuntimeError::BinaryOpDividedByZero);
+                (LoxValue::Number(_), LoxValue::Number(0.)) => {
+                    Err(RuntimeError::BinaryOpDividedByZero)
                 }
                 (LoxValue::Number(left), LoxValue::Number(right)) => {
                     Ok(LoxValue::Number(left / right))
                 }
                 _ => {
-                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
                 }
             },
             BinaryOp::Add => match (left, right) {
@@ -80,7 +80,7 @@ impl LoxValue {
                     Ok(LoxValue::String(left + &right))
                 }
                 _ => {
-                    return Err(RuntimeError::BinaryOpInvalidArithmticOpaeration);
+                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
                 }
             },
 
@@ -93,7 +93,7 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left < right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
             BinaryOp::Le => {
                 if matches!(
@@ -103,7 +103,7 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left <= right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
             BinaryOp::Gt => {
                 if matches!(
@@ -113,7 +113,7 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left > right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
             BinaryOp::Ge => {
                 if matches!(
@@ -123,7 +123,7 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left >= right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
             BinaryOp::EqEq => {
                 if matches!(
@@ -134,7 +134,7 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left == right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
             BinaryOp::Ne => {
                 if matches!(
@@ -145,27 +145,27 @@ impl LoxValue {
                 ) {
                     return Ok(LoxValue::Bool(left != right));
                 }
-                return Err(RuntimeError::BinaryOpInvalidComparison);
+                Err(RuntimeError::BinaryOpInvalidComparison)
             }
 
             // logical binary operations
             BinaryOp::And => match (left, right) {
                 (LoxValue::Bool(left), LoxValue::Bool(right)) => Ok(LoxValue::Bool(left && right)),
-                _ => return Err(RuntimeError::BinaryOpOperandsMustBeBool),
+                _ => Err(RuntimeError::BinaryOpOperandsMustBeBool),
             },
             BinaryOp::Or => match (left, right) {
                 (LoxValue::Bool(left), LoxValue::Bool(right)) => Ok(LoxValue::Bool(left || right)),
-                _ => return Err(RuntimeError::BinaryOpOperandsMustBeBool),
+                _ => Err(RuntimeError::BinaryOpOperandsMustBeBool),
             },
         }
     }
 
     fn handle_unary_op(
         op: UnaryOp,
-        right: Box<Expr>,
+        right: Expr,
         env: &Environment,
     ) -> Result<LoxValue, RuntimeError> {
-        let right = LoxValue::evaluate(*right, &env)?;
+        let right = LoxValue::evaluate(right, env)?;
 
         match (op, right) {
             (UnaryOp::Neg, LoxValue::Number(value)) => Ok(LoxValue::Number(-value)),
@@ -181,9 +181,9 @@ impl LoxValue {
     pub fn pretty(&self) -> String {
         match self {
             LoxValue::Number(liter) => format!("{liter}"),
-            LoxValue::String(liter) => format!("{liter}"),
+            LoxValue::String(liter) => liter.to_owned(),
             LoxValue::Bool(liter) => format!("{liter}"),
-            LoxValue::Nil => format!("Nil"),
+            LoxValue::Nil => "Nil".to_owned(),
         }
     }
 }

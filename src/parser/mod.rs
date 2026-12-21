@@ -86,10 +86,7 @@ impl Parser {
 
     fn is_tokens_end(&self) -> bool {
         let token_type = self.peek_current_token().get_token_type();
-        if token_type != TokenType::Eof {
-            return false;
-        }
-        true
+        token_type == TokenType::Eof
     }
 
     fn expr_stmt(&mut self) -> Result<Expr, ParseError> {
@@ -307,7 +304,7 @@ impl Parser {
     }
 
     fn primary(&mut self) -> Result<Expr, ParseError> {
-        return if self.match_current_token_type_next(&[TokenType::Number]) {
+        if self.match_current_token_type_next(&[TokenType::Number]) {
             let token = self.prev_token();
             let lexeme = token.get_lexeme();
             Ok(Expr::num_liter(lexeme.parse().unwrap()))
@@ -337,7 +334,7 @@ impl Parser {
         } else {
             // NOTE idk how to get this error
             Err(ParseError::ExpectedExpr { found: self.peek_current_token() })
-        };
+        }
     }
 
     pub fn parse(&mut self) -> Result<Ast, ParseError> {
