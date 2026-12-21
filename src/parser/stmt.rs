@@ -8,6 +8,7 @@ pub enum Stmt {
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
+    While { condition_expr: Expr, stmt: Box<Stmt> },
 }
 
 impl Stmt {
@@ -21,6 +22,11 @@ impl Stmt {
             None => Self::If { condition_expr, stmt: Box::new(stmt), else_stmt: None },
         }
     }
+
+    pub fn r#while(condition_expr: Expr, stmt: Stmt) -> Stmt {
+        Self::While { condition_expr, stmt: Box::new(stmt) }
+    }
+
     pub fn block(stmts: Vec<Stmt>) -> Stmt {
         Self::Block(stmts)
     }
@@ -52,6 +58,9 @@ impl Debug for Stmt {
             }
             Stmt::ReAssing { var_name, expr } => {
                 f.debug_tuple("ReAssign").field(&var_name).field(&expr).finish()
+            }
+            Stmt::While { condition_expr, stmt } => {
+                f.debug_tuple("while").field(&condition_expr).field(&stmt).finish()
             }
         }
     }

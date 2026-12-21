@@ -24,7 +24,7 @@ pub enum Expr {
     StringLiter(String),
     BoolLiter(bool),
     // Identifier(Token) used to get the value of that ident from that Token
-    Identifier(Token),
+    Identifier(Token), // NOTE why not String ?
     Nil,
     Unary { op: UnaryOp, right: Box<Expr> },
     Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },

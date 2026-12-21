@@ -12,6 +12,7 @@ pub enum RuntimeError {
     VariableUndeclared,
 
     IfConditionMustBeBool,
+    WhileConditionMustBeBool,
 }
 
 impl RuntimeError {
@@ -40,6 +41,9 @@ impl RuntimeError {
             }
             RuntimeError::IfConditionMustBeBool => {
                 eprintln!("[Runtime Error]: Invalid if condition, condition must be bool")
+            }
+            RuntimeError::WhileConditionMustBeBool => {
+                eprintln!("[Runtime Error]: Invalid While condition, condition must be bool")
             }
         }
     }

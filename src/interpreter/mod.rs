@@ -78,6 +78,21 @@ impl Interpreter {
 
                 Ok(())
             }
+
+            Stmt::While { condition_expr, stmt } => {
+                loop {
+                    // check condition on every iteration
+                    let value = LoxValue::evaluate(condition_expr.clone(), &self.env)?;
+
+                    match value {
+                        LoxValue::Bool(true) => self.execute(*stmt.clone())?,
+                        LoxValue::Bool(false) => break,
+                        _ => return Err(RuntimeError::WhileConditionMustBeBool),
+                    }
+                }
+
+                Ok(())
+            }
         }
     }
 }
@@ -86,14 +101,17 @@ impl Interpreter {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::parser::{expr::Expr, stmt::Stmt};
+    use crate::parser::{expr::{Expr, BinaryOp}, stmt::Stmt};
+    use crate::scanner::token::{Token, TokenType};
 
     #[test]
     fn exec_print() {
+        // print 10 ;
+
         let expr = Expr::NumLiter(10.);
         let stmt = Stmt::print(expr);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         interpreter.execute(stmt).unwrap();
 
         assert_eq!(interpreter.print_output_raw, "10");
@@ -101,10 +119,13 @@ mod test {
 
     #[test]
     fn exec_var_decl() {
+        // var x = true ;
+        // x is true
+
         let expr = Expr::BoolLiter(true);
         let stmt = Stmt::var_decl("x", expr);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         interpreter.execute(stmt).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
@@ -113,13 +134,15 @@ mod test {
 
     #[test]
     fn exec_re_assign() {
+        // var x = true; x = false
+
         let expr = Expr::BoolLiter(true);
         let stmt_1 = Stmt::var_decl("x", expr);
 
         let expr = Expr::BoolLiter(false);
         let stmt_2 = Stmt::re_assign("x", expr);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         interpreter.execute(stmt_1).unwrap();
         interpreter.execute(stmt_2).unwrap();
 
@@ -129,6 +152,9 @@ mod test {
 
     #[test]
     fn exec_block_shadowing_feature() {
+        // var x = false; { var x = true} print x ;
+        // x is false
+
         let mut program_stmts = Vec::new();
 
         let expr = Expr::BoolLiter(false);
@@ -143,7 +169,7 @@ mod test {
 
         program_stmts.push(block);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         interpreter.interpret(program_stmts);
 
         let value = interpreter.env.get_var_value("x").unwrap();
@@ -152,6 +178,9 @@ mod test {
 
     #[test]
     fn exec_if() {
+        // var x = 0 ; if false {x = 100;} else {-99}
+        // x is -99
+
         let mut stmts = Vec::new();
         let expr = Expr::NumLiter(0.);
         let var_dec_stmt = Stmt::var_decl("x", expr);
@@ -163,12 +192,45 @@ mod test {
         let if_stmt = Stmt::r#if(condition_expr, if_stmt_block, Some(else_stmt));
         stmts.push(if_stmt);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         interpreter.interpret(stmts);
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(-99.))
     }
+
+    #[test]
+    fn exec_while() {
+        // var x = 0;\nwhile x < 2 {x = x + 1}\nprint x ;
+        // x is 2
+
+        let mut stmts = Vec::new();
+        let expr = Expr::NumLiter(0.);
+        let var_dec_stmt = Stmt::var_decl("x", expr);
+        stmts.push(var_dec_stmt);
+
+        let while_condition = Expr::binary(
+            Expr::ident(Token::new(TokenType::Identifier, "x", 2, 7)),
+            BinaryOp::Lt,
+            Expr::num_liter(2.),
+        );
+        let while_body = Stmt::re_assign(
+            "x",
+            Expr::binary(
+                Expr::ident(Token::new(TokenType::Identifier, "x", 2, 17)),
+                BinaryOp::Add,
+                Expr::num_liter(1.),
+            ),
+        );
+        let while_stmt: Stmt = Stmt::r#while(while_condition, while_body);
+        stmts.push(while_stmt);
+
+        let mut interpreter = Interpreter::default();
+        interpreter.interpret(stmts);
+
+        let value = interpreter.env.get_var_value("x").unwrap();
+        assert_eq!(*value, LoxValue::Number(2.))
+        }
 
     #[test]
     fn if_condition_must_be_bool() {
@@ -179,7 +241,7 @@ mod test {
         let else_stmt = None;
         let stmt = Stmt::r#if(condition_expr, stmt, else_stmt);
 
-        let mut interpreter = Interpreter::default()();
+        let mut interpreter = Interpreter::default();
         let exec_error = interpreter.execute(stmt);
 
         let expect_error = Err(RuntimeError::IfConditionMustBeBool);

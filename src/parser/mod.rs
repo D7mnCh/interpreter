@@ -5,9 +5,10 @@ statement      → VarDecl
                | printStmt
                | reAssignment
                | block
-               | IfStmt ;
+               | IfStmt
+               | whileLoop ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
-IfStmt         → "if" expression statement ( "else" statment )? ;
+IfStmt         → "if" expression statement ( "else" statement )? ;
 block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
@@ -118,6 +119,8 @@ impl Parser {
             return self.block();
         } else if self.match_current_token_type_next(&[TokenType::If]) {
             return self.if_stmt();
+        } else if self.match_current_token_type_next(&[TokenType::While]) {
+            return self.while_stmt();
         }
 
         Err(ParseError::InvalidStmt { line: self.peek_current_token().get_line() })
@@ -143,6 +146,13 @@ impl Parser {
         let expr = self.expr_stmt()?;
 
         Ok(Stmt::var_decl(&var_name, expr))
+    }
+
+    fn while_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let expr = self.expr()?;
+        let stmt = self.stmt()?;
+
+        Ok(Stmt::r#while(expr, stmt))
     }
 
     fn if_stmt(&mut self) -> Result<Stmt, ParseError> {
@@ -379,6 +389,7 @@ impl From<TokenType> for UnaryOp {
     }
 }
 
+// TODO want my tests tells from function or attribute that this test is testing a failure
 #[cfg(test)]
 mod test {
     use super::error::ParseError;
@@ -432,6 +443,38 @@ mod test {
             Stmt::re_assign("x", Expr::NumLiter(0.)),
         ]);
         assert_eq!(ast[0], ast_expected);
+    }
+
+    #[test]
+    fn if_condition() {
+        let ast = parse("var x = 0; if false x = 123; else x = -20;").unwrap();
+        let if_stmt: Stmt = Stmt::r#if(
+            Expr::BoolLiter(false),
+            Stmt::re_assign("x", Expr::NumLiter(123.)),
+            Some(Stmt::re_assign("x", Expr::unary(UnaryOp::Neg, Expr::NumLiter(20.)))),
+        );
+        assert_eq!(ast[1], if_stmt);
+    }
+
+    #[test]
+    fn while_condition() {
+        let ast = parse("var x = 0;\nwhile x < 2 x = x + 1;").unwrap();
+        let while_condition = Expr::binary(
+            Expr::ident(Token::new(TokenType::Identifier, "x", 2, 7)),
+            BinaryOp::Lt,
+            Expr::num_liter(2.),
+        );
+        let while_body = Stmt::re_assign(
+            "x",
+            Expr::binary(
+                Expr::ident(Token::new(TokenType::Identifier, "x", 2, 17)),
+                BinaryOp::Add,
+                Expr::num_liter(1.),
+            ),
+        );
+        let while_stmt: Stmt = Stmt::r#while(while_condition, while_body);
+
+        assert_eq!(ast[1], while_stmt); // ast
     }
 
     #[test]
@@ -495,16 +538,5 @@ mod test {
             parse_err,
             Err(ParseError::ExpectedToken { expected: TokenType::Semicolon, .. })
         )
-    }
-
-    #[test]
-    fn if_condition() {
-        let ast = parse("var x = 0; if false x = 123; else x = -20;").unwrap();
-        let ast_expected: Stmt = Stmt::r#if(
-            Expr::BoolLiter(false),
-            Stmt::re_assign("x", Expr::NumLiter(123.)),
-            Some(Stmt::re_assign("x", Expr::unary(UnaryOp::Neg, Expr::NumLiter(20.)))),
-        );
-        assert_eq!(ast[1], ast_expected);
     }
 }
