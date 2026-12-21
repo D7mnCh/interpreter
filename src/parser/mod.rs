@@ -456,18 +456,10 @@ mod test {
     #[test]
     fn while_condition() {
         let ast = parse("var x = 0;\nwhile x < 2 x = x + 1;").unwrap();
-        let while_condition = Expr::binary(
-            Expr::ident("x"),
-            BinaryOp::Lt,
-            Expr::num_liter(2.),
-        );
+        let while_condition = Expr::binary(Expr::ident("x"), BinaryOp::Lt, Expr::num_liter(2.));
         let while_body = Stmt::re_assign(
             "x",
-            Expr::binary(
-                Expr::ident("x"),
-                BinaryOp::Add,
-                Expr::num_liter(1.),
-            ),
+            Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
         );
         let while_stmt: Stmt = Stmt::r#while(while_condition, while_body);
 

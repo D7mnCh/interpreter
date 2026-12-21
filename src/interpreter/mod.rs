@@ -101,7 +101,10 @@ impl Interpreter {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::parser::{expr::{Expr, BinaryOp}, stmt::Stmt};
+    use crate::parser::{
+        expr::{BinaryOp, Expr},
+        stmt::Stmt,
+    };
 
     #[test]
     fn exec_print() {
@@ -208,18 +211,10 @@ mod test {
         let var_dec_stmt = Stmt::var_decl("x", expr);
         stmts.push(var_dec_stmt);
 
-        let while_condition = Expr::binary(
-            Expr::ident("x"),
-            BinaryOp::Lt,
-            Expr::num_liter(2.),
-        );
+        let while_condition = Expr::binary(Expr::ident("x"), BinaryOp::Lt, Expr::num_liter(2.));
         let while_body = Stmt::re_assign(
             "x",
-            Expr::binary(
-                Expr::ident("x"),
-                BinaryOp::Add,
-                Expr::num_liter(1.),
-            ),
+            Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
         );
         let while_stmt: Stmt = Stmt::r#while(while_condition, while_body);
         stmts.push(while_stmt);
@@ -229,7 +224,7 @@ mod test {
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(2.))
-        }
+    }
 
     #[test]
     fn if_condition_must_be_bool() {

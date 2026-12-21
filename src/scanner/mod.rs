@@ -320,8 +320,7 @@ impl<'a> Scanner<'a> {
             tokens.push(token);
         }
 
-        let token =
-            Token::new(TokenType::Eof, "", self.line, self.lexeme_pos_current_line);
+        let token = Token::new(TokenType::Eof, "", self.line, self.lexeme_pos_current_line);
         tokens.push(token);
 
         Ok(tokens)

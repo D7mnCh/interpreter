@@ -28,8 +28,6 @@ impl LoxValue {
         }
     }
 
-    // NOTE can combine match tuple instead of nested match!
-    // NOTE i suggest myself to refectore after building tests
     fn handle_binary_op(
         left: Expr,
         op: BinaryOp,
@@ -40,123 +38,92 @@ impl LoxValue {
         let left = LoxValue::evaluate(left, env)?;
         let right = LoxValue::evaluate(right, env)?;
 
-        // c0e8c0641a6ea3b5c94887552d2004e4c7ee8970(old impl) i was check LoxValue Type and then
-        // extract value from that type in two different functions rather then doing match expr
-        match op {
+        match (left, op, right) {
             // handle arithmetic operations
-            BinaryOp::Sub => match (left, right) {
-                (LoxValue::Number(left), LoxValue::Number(right)) => {
-                    Ok(LoxValue::Number(left - right))
-                }
-                _ => {
-                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
-                }
-            },
-            BinaryOp::Mul => match (left, right) {
-                (LoxValue::Number(left), LoxValue::Number(right)) => {
-                    Ok(LoxValue::Number(left * right))
-                }
-                _ => {
-                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
-                }
-            },
-
-            BinaryOp::Div => match (left, right) {
-                (LoxValue::Number(_), LoxValue::Number(0.)) => {
-                    Err(RuntimeError::BinaryOpDividedByZero)
-                }
-                (LoxValue::Number(left), LoxValue::Number(right)) => {
-                    Ok(LoxValue::Number(left / right))
-                }
-                _ => {
-                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
-                }
-            },
-            BinaryOp::Add => match (left, right) {
-                (LoxValue::Number(left), LoxValue::Number(right)) => {
-                    Ok(LoxValue::Number(left + right))
-                }
-                (LoxValue::String(left), LoxValue::String(right)) => {
-                    Ok(LoxValue::String(left + &right))
-                }
-                _ => {
-                    Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
-                }
-            },
+            (LoxValue::Number(left), BinaryOp::Sub, LoxValue::Number(right)) => {
+                Ok(LoxValue::Number(left - right))
+            }
+            (LoxValue::Number(left), BinaryOp::Add, LoxValue::Number(right)) => {
+                Ok(LoxValue::Number(left + right))
+            }
+            (LoxValue::String(left), BinaryOp::Add, LoxValue::String(right)) => {
+                Ok(LoxValue::String(left + &right))
+            }
+            (LoxValue::Number(left), BinaryOp::Mul, LoxValue::Number(right)) => {
+                Ok(LoxValue::Number(left * right))
+            }
+            (LoxValue::Number(_), BinaryOp::Div, LoxValue::Number(0.)) => {
+                Err(RuntimeError::BinaryOpDividedByZero)
+            }
+            (LoxValue::Number(left), BinaryOp::Div, LoxValue::Number(right)) => {
+                Ok(LoxValue::Number(left / right))
+            }
+            (_, BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div, _) => {
+                Err(RuntimeError::BinaryOpInvalidArithmticOpaeration)
+            }
 
             // handle comparison operations
-            BinaryOp::Lt => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                ) {
-                    return Ok(LoxValue::Bool(left < right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::String(left), BinaryOp::Lt, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left < right))
             }
-            BinaryOp::Le => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                ) {
-                    return Ok(LoxValue::Bool(left <= right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::Number(left), BinaryOp::Lt, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left < right))
             }
-            BinaryOp::Gt => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                ) {
-                    return Ok(LoxValue::Bool(left > right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::String(left), BinaryOp::Le, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left <= right))
             }
-            BinaryOp::Ge => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                ) {
-                    return Ok(LoxValue::Bool(left >= right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::Number(left), BinaryOp::Le, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left <= right))
             }
-            BinaryOp::EqEq => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                        | (LoxValue::Bool(_), LoxValue::Bool(_))
-                ) {
-                    return Ok(LoxValue::Bool(left == right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::String(left), BinaryOp::Gt, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left > right))
             }
-            BinaryOp::Ne => {
-                if matches!(
-                    (&left, &right),
-                    (LoxValue::Bool(_), LoxValue::Bool(_))
-                        | (LoxValue::String(_), LoxValue::String(_),)
-                        | (LoxValue::Number(_), LoxValue::Number(_))
-                ) {
-                    return Ok(LoxValue::Bool(left != right));
-                }
-                Err(RuntimeError::BinaryOpInvalidComparison)
+            (LoxValue::Number(left), BinaryOp::Gt, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left > right))
             }
+            (LoxValue::String(left), BinaryOp::Ge, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left >= right))
+            }
+            (LoxValue::Number(left), BinaryOp::Ge, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left >= right))
+            }
+            (LoxValue::String(left), BinaryOp::EqEq, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left == right))
+            }
+            (LoxValue::Number(left), BinaryOp::EqEq, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left == right))
+            }
+            (LoxValue::Bool(left), BinaryOp::EqEq, LoxValue::Bool(right)) => {
+                Ok(LoxValue::Bool(left == right))
+            }
+            (LoxValue::String(left), BinaryOp::Ne, LoxValue::String(right)) => {
+                Ok(LoxValue::Bool(left != right))
+            }
+            (LoxValue::Number(left), BinaryOp::Ne, LoxValue::Number(right)) => {
+                Ok(LoxValue::Bool(left != right))
+            }
+            (LoxValue::Bool(left), BinaryOp::Ne, LoxValue::Bool(right)) => {
+                Ok(LoxValue::Bool(left != right))
+            }
+            (
+                _,
+                BinaryOp::Lt
+                | BinaryOp::Le
+                | BinaryOp::Gt
+                | BinaryOp::Ge
+                | BinaryOp::EqEq
+                | BinaryOp::Ne,
+                _,
+            ) => Err(RuntimeError::BinaryOpInvalidComparison),
 
             // logical binary operations
-            BinaryOp::And => match (left, right) {
-                (LoxValue::Bool(left), LoxValue::Bool(right)) => Ok(LoxValue::Bool(left && right)),
-                _ => Err(RuntimeError::BinaryOpOperandsMustBeBool),
-            },
-            BinaryOp::Or => match (left, right) {
-                (LoxValue::Bool(left), LoxValue::Bool(right)) => Ok(LoxValue::Bool(left || right)),
-                _ => Err(RuntimeError::BinaryOpOperandsMustBeBool),
-            },
+            (LoxValue::Bool(left), BinaryOp::And, LoxValue::Bool(right)) => {
+                Ok(LoxValue::Bool(left && right))
+            }
+            (LoxValue::Bool(left), BinaryOp::Or, LoxValue::Bool(right)) => {
+                Ok(LoxValue::Bool(left || right))
+            }
+            (_, BinaryOp::And | BinaryOp::Or, _) => Err(RuntimeError::BinaryOpOperandsMustBeBool),
         }
     }
 
