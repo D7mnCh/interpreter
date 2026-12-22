@@ -1,14 +1,16 @@
 use super::expr::Expr;
 use std::fmt::Debug;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum Stmt {
     Print(Expr),
     VarDecl { var_name: String, expr: Expr },
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
+    // TODO add support for break
     While { condition_expr: Expr, stmt: Box<Stmt> },
+    Break,
 }
 
 impl Stmt {
@@ -42,26 +44,8 @@ impl Stmt {
     pub fn re_assign(var_name: &str, expr: Expr) -> Stmt {
         Self::ReAssing { var_name: var_name.to_string(), expr }
     }
-}
 
-// pretty printer
-impl Debug for Stmt {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Stmt::If { condition_expr, stmt, else_stmt } => {
-                f.debug_tuple("if").field(&condition_expr).field(&stmt).field(&else_stmt).finish()
-            }
-            Stmt::Block(stmt) => f.debug_tuple("block").field(&stmt).finish(),
-            Stmt::Print(expr) => f.debug_tuple("Print").field(&expr).finish(),
-            Stmt::VarDecl { var_name, expr } => {
-                f.debug_tuple("VarDecl").field(&var_name).field(&expr).finish()
-            }
-            Stmt::ReAssing { var_name, expr } => {
-                f.debug_tuple("ReAssign").field(&var_name).field(&expr).finish()
-            }
-            Stmt::While { condition_expr, stmt } => {
-                f.debug_tuple("while").field(&condition_expr).field(&stmt).finish()
-            }
-        }
+    pub fn r#break() -> Stmt {
+        Self::Break
     }
 }

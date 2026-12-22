@@ -87,6 +87,7 @@ pub enum TokenType {
     SelfKeyword,
     Var,
     While,
+    Break,
 }
 
 impl TokenType {
@@ -138,6 +139,7 @@ impl TokenType {
             Self::SelfKeyword => "self",
             Self::Var => "var",
             Self::While => "while",
+            Self::Break => "break",
         }
     }
 }

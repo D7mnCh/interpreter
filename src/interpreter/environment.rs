@@ -2,6 +2,7 @@ use super::{error::RuntimeError, evaluate::LoxValue};
 use std::collections::HashMap;
 
 #[derive(Debug, Default, Clone)]
+// Environment "only" manage variables value and their scopes
 pub struct Environment {
     // envirnomet should use lox value cuz used in a runtime context
     pub vars: HashMap<String, LoxValue>,

@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn eval_lox_unary_number() {
-        // -, 99 -> -99
+        // "-99" -> -99 (number instead of unaryOp)
 
         let env = Environment::default();
         let (op, right) = (UnaryOp::Neg, Expr::NumLiter(99.));
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn eval_lox_binary_number() {
-        // 0 > -1 -> true
+        // "0 > -1" -> true
 
         let env = Environment::default();
         let (left, op, right) = (Expr::NumLiter(0.), BinaryOp::Gt, Expr::NumLiter(-1.));
@@ -262,7 +262,7 @@ mod tests {
 
     #[test]
     fn eval_lox_binary_cmp_strings() {
-        // "hi" == "pp" -> true
+        // " "hi" == "pp" " -> true
 
         let env = Environment::default();
         let (left, op, right) =
@@ -277,7 +277,7 @@ mod tests {
 
     #[test]
     fn eval_lox_binary_add_strings() {
-        // "he" + "llo" -> "hello"
+        // " "he" + "llo" " -> "hello"
 
         let env = Environment::default();
         let (left, op, right) =
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn eval_lox_group() {
-        // (1 + 2) * 3
+        // " (1 + 2) * 3 "
 
         // (1 + 2)
         let (left, op, right) = (Expr::NumLiter(1.), BinaryOp::Add, Expr::NumLiter(2.));
@@ -313,7 +313,7 @@ mod tests {
 
     #[test]
     fn binary_op_invalid_arithmtic_opaeration() {
-        // false + 1 -> error
+        // " "false + 1" " -> error
 
         let env = Environment::default();
         let (left, op, right) = (Expr::bool_liter(false), BinaryOp::Add, Expr::num_liter(1.));
@@ -327,7 +327,7 @@ mod tests {
 
     #[test]
     fn binary_op_invalid_comparison() {
-        // "Hello" > 1 -> error
+        // " "Hello" > 1 " -> error
 
         let env = Environment::default();
         let (left, op, right) = (Expr::string_liter("Hello"), BinaryOp::Gt, Expr::num_liter(1.));
@@ -341,7 +341,7 @@ mod tests {
 
     #[test]
     fn binary_op_divided_by_zero() {
-        // 100/0 -> error
+        // " 100/0 " -> error
 
         let env = Environment::default();
         let (left, op, right) = (Expr::num_liter(100.), BinaryOp::Div, Expr::num_liter(0.));
@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn binary_op_and_operands_must_be_bool() {
-        // true && 1 -> error
+        // " true && 1 " -> error
         // same as having ||
 
         let env = Environment::default();
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn unary_op_invalid_number() {
-        // -, "hack" -> error
+        // " -"hack" " -> error
 
         let env = Environment::default();
         let (op, right) = (UnaryOp::Neg, Expr::string_liter("hack"));
@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn unary_op_must_be_bool() {
-        // !, 1 -> error
+        // "!1" -> error
 
         let env = Environment::default();
         let (op, right) = (UnaryOp::Not, Expr::num_liter(1.));
@@ -398,6 +398,8 @@ mod tests {
 
     #[test]
     fn variable_undeclared() {
+        // "print x ;" -> error, where x come from ?
+
         let env = Environment::default(); // doesn't store any
         let expr = Expr::ident("x");
         let eval_error = LoxValue::evaluate(expr, &env);

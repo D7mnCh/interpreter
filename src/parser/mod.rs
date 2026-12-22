@@ -1,14 +1,17 @@
 /*
-set of rules used by parser as valid langauge syntax, repsented as _
+set of rules used by parser as valid langauge syntax, represented as _
 program        → statement* EOF ;
 statement      → VarDecl
                | printStmt
                | reAssignment
                | block
                | IfStmt
+               | break
                | whileLoop ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statement )? ;
+whileLoop      → "while" expression statement ;
+break          → "break" ';' ;
 block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
@@ -103,7 +106,7 @@ impl Parser {
     }
 }
 
-// the actuall parser impl using the recursion descenet method
+// the actual parser impl using the recursion descenet method
 impl Parser {
     fn stmt(&mut self) -> Result<Stmt, ParseError> {
         if self.match_current_token_type_next(&[TokenType::Var]) {
@@ -118,6 +121,8 @@ impl Parser {
             return self.if_stmt();
         } else if self.match_current_token_type_next(&[TokenType::While]) {
             return self.while_stmt();
+        } else if self.match_current_token_type_next(&[TokenType::Break]) {
+            return self.break_stmt();
         }
 
         Err(ParseError::InvalidStmt { line: self.peek_current_token().get_line() })
@@ -150,6 +155,17 @@ impl Parser {
         let stmt = self.stmt()?;
 
         Ok(Stmt::r#while(expr, stmt))
+    }
+
+    fn break_stmt(&mut self) -> Result<Stmt, ParseError> {
+        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
+            });
+        }
+
+        Ok(Stmt::r#break())
     }
 
     fn if_stmt(&mut self) -> Result<Stmt, ParseError> {

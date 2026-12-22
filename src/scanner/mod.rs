@@ -198,6 +198,7 @@ impl<'a> Scanner<'a> {
             ("self".to_string(), TokenType::SelfKeyword),
             ("var".to_string(), TokenType::Var),
             ("while".to_string(), TokenType::While),
+            ("break".to_string(), TokenType::Break),
         ]
         .into_iter()
         .find(|(keyword_as_lexeme, _)| *keyword_as_lexeme == lexeme) else {
@@ -349,9 +350,15 @@ mod test {
 
     #[test]
     fn scan_keyword() {
-        let tokens = scan("var if while func");
-        let expected_tokens =
-            vec![TokenType::Var, TokenType::If, TokenType::While, TokenType::Func, TokenType::Eof];
+        let tokens = scan("var if while func break");
+        let expected_tokens = vec![
+            TokenType::Var,
+            TokenType::If,
+            TokenType::While,
+            TokenType::Func,
+            TokenType::Break,
+            TokenType::Eof,
+        ];
         assert_eq!(
             tokens.unwrap().into_iter().map(|token| token.get_token_type()).collect::<Vec<_>>(),
             expected_tokens

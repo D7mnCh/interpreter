@@ -1,14 +1,15 @@
 # Representing code
 - when turning the source code into tokens, you will transform it into a high-level representation that makes it easier for me to evavulate/execute source code
 - we gotta build a abstract-syntax-tree(AST) that describes any valid syntax pattern for our language
-- that AST is more complexe than that scanner's output, that will allow me turn theme into a bunch of meaningfull data(that where chapter name came from, we will represent our code as a data)
+- that AST is more complex than that scanner's output, that will allow me turn theme into a bunch of meaningfull data(that where chapter name came from, we will represent our code as a data)
 - AST contain both expressions and statoments
+- AST should not contain any Token instance, cuz the whole point of an AST to is represent Tokens into high level representation
 - to write a `parser`, need to turn that high-level representation into more richer and complex one(AST)
 - A `formal grammar` takes a set of atomic pieces it calls its “alphabet”(complete set of letters). Then it defines a (usually infinite) set of “strings” that are “in” the grammar. Each string is a sequence of “letters”(specific symbols) in the alphabet
 - formal grammar job is to specifies which strings are valid and which aren't
 - valid syntax == valid grammar == ast node
 - if a string created by set of rules, it called a `derivation`
-- rules are callled `productions` cuz they produce strings
+- rules are called `productions` cuz they produce strings
 - each production/rule has a `head`(name), and a `body` which describe what it generates
 - in pure form the body of a rule is a list of symbols that come with two flavors: `terminals`(letter/lexeme/token) and `nonterminals`(another/nested rule/production(subrule))
 - Author's expression's grammar (or syntax of our langauge) is defnined as : "rule(head) ->symbols(body);". if a symbol is a terminal defined as quoted string(if terminal/token may vary (not exactly the same but it's in the same category like numbers or strings) it represented as fully capitalized word), else (nonterminals) lowercase word
