@@ -23,7 +23,7 @@ enum ControlFlow {
 impl Interpreter {
     // program rule
     // TODO return Result
-    pub fn interpret(&mut self, statements: Ast){
+    pub fn interpret(&mut self, statements: Ast) {
         for statement in statements {
             // NOTE i am ignoring the error... but i do inspect it
             let _ = self.execute(statement).inspect_err(|why| why.report());
@@ -112,10 +112,10 @@ impl Interpreter {
 
             Stmt::Break => {
                 if self.loop_depth == 0 {
-                    return Err(RuntimeError::BreakDefinedOutsideWhile)
+                    return Err(RuntimeError::BreakDefinedOutsideWhile);
                 }
                 Ok(ControlFlow::Break)
-            },
+            }
         }
     }
 }
@@ -300,8 +300,15 @@ mod test {
         stmts.push(Stmt::var_decl("y", Expr::num_liter(0.)));
 
         let mut block_body = Vec::new();
-        block_body.push(Stmt::re_assign("x", Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.))));
-        block_body.push(Stmt::r#if(Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)), Stmt::Break, None));
+        block_body.push(Stmt::re_assign(
+            "x",
+            Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
+        ));
+        block_body.push(Stmt::r#if(
+            Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)),
+            Stmt::Break,
+            None,
+        ));
 
         let while_body = Stmt::Block(block_body);
         let while_stmt = Stmt::r#while(Expr::bool_liter(true), while_body);
@@ -321,8 +328,7 @@ mod test {
         let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
         let mut interpreter = Interpreter::default();
         let error = interpreter.execute(if_stmt);
-        assert_eq!(error , Err(RuntimeError::BreakDefinedOutsideWhile))
-
+        assert_eq!(error, Err(RuntimeError::BreakDefinedOutsideWhile))
     }
 
     #[test]

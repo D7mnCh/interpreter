@@ -6,41 +6,79 @@ use std::{
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().collect();
-    /*
-    env should be at runtime without dropping, constructed before run (especially
-    before run_prompt(REPL)) cuz env needs to live as long as the program
-    */
+
     match args.len() {
         1 => run_prompt()?,
-        2 if args[1] == "--help" => println!("Usage: cargo run -- <file>.lox"),
+        2 if args[1] == "--help" || args[1] == "-h" => print_help(),
         2 => {
-            let source = fs::read_to_string(args[1].clone())?;
-            run(source);
+            let source = fs::read_to_string(&args[1])?;
+            run(&source);
         }
-        _ => (),
+        3 if args[2] == "--tokens" => {
+            let source = fs::read_to_string(&args[1])?;
+            print_tokens(&source)
+        }
+        3 if args[2] == "--tokens-type" => {
+            let source = fs::read_to_string(&args[1])?;
+            print_tokens_type(&source)
+        }
+        3 if args[2] == "--ast" => {
+            let source = fs::read_to_string(&args[1])?;
+            print_ast(&source)
+        }
+        _ => print_help(),
     }
 
     Ok(())
 }
 
-fn run_prompt() -> Result<()> {
-    loop {
-        let mut line = String::new();
-        let _ = io::stdin().read_line(&mut line)?;
-        run(line)
-    }
+fn print_help() {
+    println!(
+        "Usage:
+        cargo run -- <file.lox>               |-> run the interpreter from this given file
+        cargo run                             |-> run the REPL
+        cargo run -- <file.lox> --tokens      |-> output tokens from given file
+        cargo run -- <file.lox> --tokens-type |-> output tokens type from given file
+        cargo run -- <file.lox> --ast output  |-> the ast from given file
+
+        cargo run -- --help                   |-> show help
+        cargo run -- -h                       |-> show help
+        "
+    );
 }
 
-fn run(source: String) {
-    let source_as_chars = &source.chars().collect::<Vec<char>>();
-    let mut scanner = Scanner::new(source_as_chars);
+fn print_tokens_type(source: &str) {
+    let source_as_chars = source.chars().collect::<Vec<char>>();
+
+    let mut scanner = Scanner::new(&source_as_chars);
     let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
         return;
     };
 
     let token_types_dbg: Vec<&str> =
         tokens.iter().map(|token| token.get_token_type().as_str()).collect();
-    println!("tokens -> {token_types_dbg:?}");
+
+    println!("{token_types_dbg:?}");
+}
+
+fn print_tokens(source: &str) {
+    let source_as_chars = source.chars().collect::<Vec<char>>();
+
+    let mut scanner = Scanner::new(&source_as_chars);
+    let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
+        return;
+    };
+
+    println!("{tokens:#?}");
+}
+
+fn print_ast(source: &str) {
+    let source_as_chars = source.chars().collect::<Vec<char>>();
+
+    let mut scanner = Scanner::new(&source_as_chars);
+    let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
+        return;
+    };
 
     let mut parser = Parser::new(tokens);
     let Ok(stmts) = parser.parse().inspect_err(|err| err.report()) else {
@@ -48,6 +86,27 @@ fn run(source: String) {
     };
 
     println!("parser -> {:#?}", stmts);
+}
+
+fn run_prompt() -> Result<()> {
+    loop {
+        let mut line = String::new();
+        let _ = io::stdin().read_line(&mut line)?;
+        run(&line)
+    }
+}
+
+fn run(source: &str) {
+    let source_as_chars = source.chars().collect::<Vec<char>>();
+    let mut scanner = Scanner::new(&source_as_chars);
+    let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
+        return;
+    };
+
+    let mut parser = Parser::new(tokens);
+    let Ok(stmts) = parser.parse().inspect_err(|err| err.report()) else {
+        return;
+    };
 
     let mut interpreter = Interpreter::default();
     interpreter.interpret(stmts);
