@@ -13,6 +13,8 @@ pub enum RuntimeError {
 
     IfConditionMustBeBool,
     WhileConditionMustBeBool,
+
+    BreakDefinedOutsideWhile,
 }
 
 impl RuntimeError {
@@ -44,6 +46,9 @@ impl RuntimeError {
             }
             RuntimeError::WhileConditionMustBeBool => {
                 eprintln!("[Runtime Error]: Invalid While condition, condition must be bool")
+            }
+            RuntimeError::BreakDefinedOutsideWhile => {
+                eprintln!("[Runtime Error]: break defined outside a loop")
             }
         }
     }

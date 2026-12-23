@@ -11,6 +11,7 @@ use evaluate::LoxValue;
 pub struct Interpreter {
     pub env: Environment,
     pub print_output_raw: String,
+    pub loop_depth: usize,
 }
 
 #[derive(Debug, PartialEq)]
@@ -21,9 +22,10 @@ enum ControlFlow {
 
 impl Interpreter {
     // program rule
-    pub fn interpret(&mut self, statements: Ast) {
+    // TODO return Result
+    pub fn interpret(&mut self, statements: Ast){
         for statement in statements {
-            // NOTE i am ignoring the error...
+            // NOTE i am ignoring the error... but i do inspect it
             let _ = self.execute(statement).inspect_err(|why| why.report());
         }
     }
@@ -34,19 +36,15 @@ impl Interpreter {
                 // snapshot current env cuz self.env will be child env, after the block
                 // finish, the parent of self.env will be current env using prev_env.
                 // the child will be at the top(begin with him), and the grand parent
-                // will be all the way down the struct.
+                // will be all the way down the struct. (linked list impl)
                 let prev_env = self.env.clone();
                 self.env = Environment::new_scope_enclosing(prev_env);
 
+                let mut flow = ControlFlow::Continue;
                 for stmt in stmts {
-                    let flow = self.execute(stmt).inspect_err(|why| why.report())?;
-                    if flow == ControlFlow::Break {
-                        self.env = *self
-                            .env
-                            .enclosing
-                            .take()
-                            .expect("should have enclosing environment on current env");
-                        return Ok(flow);
+                    let check_flow = self.execute(stmt)?;
+                    if check_flow == ControlFlow::Break {
+                        flow = check_flow
                     }
                 }
 
@@ -57,14 +55,13 @@ impl Interpreter {
                     .take()
                     .expect("should have enclosing environment on current env");
 
-                Ok(ControlFlow::Continue)
+                Ok(flow)
             }
 
             Stmt::Print(expr) => {
                 let expr = LoxValue::evaluate(expr, &self.env)?;
                 self.print_output_raw = expr.pretty();
                 println!("{}", self.print_output_raw);
-                self.print_output_raw.clear();
                 Ok(ControlFlow::Continue)
             }
 
@@ -84,20 +81,18 @@ impl Interpreter {
             Stmt::If { condition_expr, stmt, else_stmt } => {
                 let condition_value = LoxValue::evaluate(condition_expr, &self.env)?;
                 match condition_value {
-                    LoxValue::Bool(true) => self.execute(*stmt)?,
+                    LoxValue::Bool(true) => self.execute(*stmt),
                     LoxValue::Bool(false) if let Some(else_stmt) = else_stmt => {
-                        self.execute(*else_stmt)?
+                        self.execute(*else_stmt)
                     }
-                    LoxValue::Bool(false) => ControlFlow::Continue,
+                    LoxValue::Bool(false) => Ok(ControlFlow::Continue),
                     _ => return Err(RuntimeError::IfConditionMustBeBool),
-                };
-
-                Ok(ControlFlow::Continue)
+                }
             }
 
             Stmt::While { condition_expr, stmt } => {
                 loop {
-                    // check condition on every iteration
+                    self.loop_depth += 1;
                     let value = LoxValue::evaluate(condition_expr.clone(), &self.env)?;
 
                     match value {
@@ -108,16 +103,24 @@ impl Interpreter {
                         LoxValue::Bool(false) => break,
                         _ => return Err(RuntimeError::WhileConditionMustBeBool),
                     }
+
+                    self.loop_depth -= 1;
                 }
 
                 Ok(ControlFlow::Continue)
             }
 
-            Stmt::Break => Ok(ControlFlow::Break),
+            Stmt::Break => {
+                if self.loop_depth == 0 {
+                    return Err(RuntimeError::BreakDefinedOutsideWhile)
+                }
+                Ok(ControlFlow::Break)
+            },
         }
     }
 }
 
+// NOTE can u pls use your parser to generate the ast instead of hard coded?
 // these tests are for stmt execution
 #[cfg(test)]
 mod test {
@@ -273,6 +276,53 @@ mod test {
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(5.))
+    }
+
+    #[test]
+    // TODO
+    fn nested_while_loop() {}
+
+    #[test]
+    fn if_inside_while_contain_break() {
+        /*
+        var x = 0;
+        var y = 0;
+        while true {
+            x = x + 1;
+            if x == 10 break;
+        }
+
+        x should be 10
+        */
+        let mut stmts = Vec::new();
+
+        stmts.push(Stmt::var_decl("x", Expr::num_liter(0.)));
+        stmts.push(Stmt::var_decl("y", Expr::num_liter(0.)));
+
+        let mut block_body = Vec::new();
+        block_body.push(Stmt::re_assign("x", Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.))));
+        block_body.push(Stmt::r#if(Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)), Stmt::Break, None));
+
+        let while_body = Stmt::Block(block_body);
+        let while_stmt = Stmt::r#while(Expr::bool_liter(true), while_body);
+
+        stmts.push(while_stmt);
+
+        let mut interpreter = Interpreter::default();
+        interpreter.interpret(stmts);
+
+        let value = interpreter.env.get_var_value("x").unwrap();
+        assert_eq!(*value, LoxValue::Number(10.))
+    }
+
+    #[test]
+    fn while_defined_outside_while() {
+        // "if true {break;}" -> error
+        let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
+        let mut interpreter = Interpreter::default();
+        let error = interpreter.execute(if_stmt);
+        assert_eq!(error , Err(RuntimeError::BreakDefinedOutsideWhile))
+
     }
 
     #[test]
