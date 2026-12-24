@@ -7,17 +7,13 @@ use environment::Environment;
 use error::RuntimeError;
 use evaluate::LoxValue;
 
+use std::ops::ControlFlow;
+
 #[derive(Default)]
 pub struct Interpreter {
     pub env: Environment,
     pub print_output_raw: String,
     pub loop_depth: usize,
-}
-
-#[derive(Debug, PartialEq)]
-enum ControlFlow {
-    Continue,
-    Break,
 }
 
 impl Interpreter {
@@ -30,7 +26,7 @@ impl Interpreter {
         }
     }
 
-    fn execute(&mut self, stmt: Stmt) -> Result<ControlFlow, RuntimeError> {
+    fn execute(&mut self, stmt: Stmt) -> Result<ControlFlow<()>, RuntimeError> {
         match stmt {
             Stmt::Block(stmts) => {
                 // snapshot current env cuz self.env will be child env, after the block
@@ -40,10 +36,10 @@ impl Interpreter {
                 let prev_env = self.env.clone();
                 self.env = Environment::new_scope_enclosing(prev_env);
 
-                let mut flow = ControlFlow::Continue;
+                let mut flow = ControlFlow::Continue(());
                 for stmt in stmts {
                     let check_flow = self.execute(stmt)?;
-                    if check_flow == ControlFlow::Break {
+                    if check_flow == ControlFlow::Break(()) {
                         flow = check_flow
                     }
                 }
@@ -62,20 +58,20 @@ impl Interpreter {
                 let expr = LoxValue::evaluate(expr, &self.env)?;
                 self.print_output_raw = expr.pretty();
                 println!("{}", self.print_output_raw);
-                Ok(ControlFlow::Continue)
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::VarDecl { var_name, expr } => {
                 let expr = LoxValue::evaluate(expr, &self.env)?;
                 self.env.define_var(&var_name, expr);
-                Ok(ControlFlow::Continue)
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::ReAssing { var_name, expr } => {
                 let expr = LoxValue::evaluate(expr, &self.env)?;
                 let expr_old = self.env.get_mut_var_value(&var_name)?;
                 *expr_old = expr;
-                Ok(ControlFlow::Continue)
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::If { condition_expr, stmt, else_stmt } => {
@@ -85,7 +81,7 @@ impl Interpreter {
                     LoxValue::Bool(false) if let Some(else_stmt) = else_stmt => {
                         self.execute(*else_stmt)
                     }
-                    LoxValue::Bool(false) => Ok(ControlFlow::Continue),
+                    LoxValue::Bool(false) => Ok(ControlFlow::Continue(())),
                     _ => return Err(RuntimeError::IfConditionMustBeBool),
                 }
             }
@@ -97,8 +93,8 @@ impl Interpreter {
 
                     match value {
                         LoxValue::Bool(true) => match self.execute(*stmt.clone())? {
-                            ControlFlow::Continue => (),
-                            ControlFlow::Break => break,
+                            ControlFlow::Continue(()) => (),
+                            ControlFlow::Break(()) => break,
                         },
                         LoxValue::Bool(false) => break,
                         _ => return Err(RuntimeError::WhileConditionMustBeBool),
@@ -107,14 +103,14 @@ impl Interpreter {
                     self.loop_depth -= 1;
                 }
 
-                Ok(ControlFlow::Continue)
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::Break => {
                 if self.loop_depth == 0 {
                     return Err(RuntimeError::BreakDefinedOutsideWhile);
                 }
-                Ok(ControlFlow::Break)
+                Ok(ControlFlow::Break(()))
             }
         }
     }

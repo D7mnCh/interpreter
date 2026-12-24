@@ -98,6 +98,7 @@ fn run_prompt() -> Result<()> {
 
 fn run(source: &str) {
     let source_as_chars = source.chars().collect::<Vec<char>>();
+
     let mut scanner = Scanner::new(&source_as_chars);
     let Ok(tokens) = scanner.tokenize().inspect_err(|err| err.report()) else {
         return;
