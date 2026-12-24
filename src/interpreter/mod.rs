@@ -18,12 +18,11 @@ pub struct Interpreter {
 
 impl Interpreter {
     // program rule
-    // TODO return Result
-    pub fn interpret(&mut self, statements: Ast) {
+    pub fn interpret(&mut self, statements: Ast) -> Result<(), RuntimeError> {
         for statement in statements {
-            // NOTE i am ignoring the error... but i do inspect it
-            let _ = self.execute(statement).inspect_err(|why| why.report());
+            let _ = self.execute(statement)?;
         }
+        Ok(())
     }
 
     fn execute(&mut self, stmt: Stmt) -> Result<ControlFlow<()>, RuntimeError> {
@@ -82,7 +81,7 @@ impl Interpreter {
                         self.execute(*else_stmt)
                     }
                     LoxValue::Bool(false) => Ok(ControlFlow::Continue(())),
-                    _ => return Err(RuntimeError::IfConditionMustBeBool),
+                    _ => Err(RuntimeError::IfConditionMustBeBool),
                 }
             }
 
@@ -134,7 +133,7 @@ mod test {
         let stmt = Stmt::print(expr);
 
         let mut interpreter = Interpreter::default();
-        interpreter.execute(stmt).unwrap();
+        let _ = interpreter.execute(stmt).unwrap();
 
         assert_eq!(interpreter.print_output_raw, "10");
     }
@@ -148,7 +147,7 @@ mod test {
         let stmt = Stmt::var_decl("x", expr);
 
         let mut interpreter = Interpreter::default();
-        interpreter.execute(stmt).unwrap();
+        let _ = interpreter.execute(stmt).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Bool(true))
@@ -165,8 +164,8 @@ mod test {
         let stmt_2 = Stmt::re_assign("x", expr);
 
         let mut interpreter = Interpreter::default();
-        interpreter.execute(stmt_1).unwrap();
-        interpreter.execute(stmt_2).unwrap();
+        let _ = interpreter.execute(stmt_1).unwrap();
+        let _ = interpreter.execute(stmt_2).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Bool(false))
@@ -192,7 +191,7 @@ mod test {
         program_stmts.push(block);
 
         let mut interpreter = Interpreter::default();
-        interpreter.interpret(program_stmts);
+        interpreter.interpret(program_stmts).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Bool(false))
@@ -215,7 +214,7 @@ mod test {
         stmts.push(if_stmt);
 
         let mut interpreter = Interpreter::default();
-        interpreter.interpret(stmts);
+        interpreter.interpret(stmts).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(-99.))
@@ -240,7 +239,7 @@ mod test {
         stmts.push(while_stmt);
 
         let mut interpreter = Interpreter::default();
-        interpreter.interpret(stmts);
+        interpreter.interpret(stmts).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(2.))
@@ -257,18 +256,18 @@ mod test {
         stmts.push(var_dec_stmt);
 
         let while_condition = Expr::binary(Expr::ident("x"), BinaryOp::Lt, Expr::num_liter(10.));
-        let mut block_body = Vec::new();
-        block_body.push(Stmt::re_assign(
+        let block_body = vec![
+        Stmt::re_assign(
             "x",
             Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(5.)),
-        ));
-        block_body.push(Stmt::Break);
+        ),
+        Stmt::Break];
         let block_stmt = Stmt::block(block_body);
         let while_stmt: Stmt = Stmt::r#while(while_condition, block_stmt);
         stmts.push(while_stmt);
 
         let mut interpreter = Interpreter::default();
-        interpreter.interpret(stmts);
+        interpreter.interpret(stmts).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(5.))
@@ -295,16 +294,16 @@ mod test {
         stmts.push(Stmt::var_decl("x", Expr::num_liter(0.)));
         stmts.push(Stmt::var_decl("y", Expr::num_liter(0.)));
 
-        let mut block_body = Vec::new();
-        block_body.push(Stmt::re_assign(
+        let block_body = vec![
+        Stmt::re_assign(
             "x",
             Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
-        ));
-        block_body.push(Stmt::r#if(
+        ),
+        Stmt::r#if(
             Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)),
             Stmt::Break,
             None,
-        ));
+        )];
 
         let while_body = Stmt::Block(block_body);
         let while_stmt = Stmt::r#while(Expr::bool_liter(true), while_body);
@@ -312,7 +311,7 @@ mod test {
         stmts.push(while_stmt);
 
         let mut interpreter = Interpreter::default();
-        interpreter.interpret(stmts);
+        interpreter.interpret(stmts).unwrap();
 
         let value = interpreter.env.get_var_value("x").unwrap();
         assert_eq!(*value, LoxValue::Number(10.))

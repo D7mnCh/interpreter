@@ -171,7 +171,7 @@ mod tests {
 
     // TODO use to remove repetition
     fn _assert_eval_with_env(expr: Expr, expected: LoxValue, env: &Environment) {
-        let value = LoxValue::evaluate(expr, &env).unwrap();
+        let value = LoxValue::evaluate(expr, env).unwrap();
 
         assert_eq!(value, expected);
     }

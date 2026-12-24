@@ -110,5 +110,5 @@ fn run(source: &str) {
     };
 
     let mut interpreter = Interpreter::default();
-    interpreter.interpret(stmts);
+    interpreter.interpret(stmts).inspect_err(|err| err.report()).unwrap();
 }
