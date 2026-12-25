@@ -402,7 +402,6 @@ impl From<TokenType> for UnaryOp {
     }
 }
 
-// TODO want my tests tells from function or attribute that this test is testing a failure
 #[cfg(test)]
 mod test {
     use super::error::ParseError;
@@ -420,21 +419,21 @@ mod test {
     }
 
     #[test]
-    fn var_declaration_num() {
+    fn parse_var_declaration_num() {
         let ast = parse("var x = 123;").unwrap();
         let ast_expected = Stmt::var_decl("x", Expr::NumLiter(123.));
         assert_eq!(ast[0], ast_expected);
     }
 
     #[test]
-    fn var_declaration_neg_num() {
+    fn parse_var_declaration_neg_num() {
         let ast = parse("var x = -456;").unwrap();
         let ast_expected = Stmt::var_decl("x", Expr::unary(UnaryOp::Neg, Expr::NumLiter(456.)));
         assert_eq!(ast[0], ast_expected);
     }
 
     #[test]
-    fn print() {
+    fn parse_print() {
         let ast = parse("print \"Hello World\";").unwrap();
         let ast_expected = Stmt::print(Expr::string_liter("\"Hello World\""));
         // NOTE idk why left is "\"....\"" instead of "...."
@@ -442,14 +441,14 @@ mod test {
     }
 
     #[test]
-    fn re_assign_num() {
+    fn parse_re_assign_num() {
         let ast = parse("var x = 123; x = 0;").unwrap();
         let x_value_expected = Stmt::re_assign("x", Expr::NumLiter(0.));
         assert_eq!(ast[1], x_value_expected);
     }
 
     #[test]
-    fn block() {
+    fn parse_block() {
         let ast = parse("{var x = 123; x = 0;}").unwrap();
         let ast_expected: Stmt = Stmt::block(vec![
             Stmt::var_decl("x", Expr::NumLiter(123.)),
@@ -459,7 +458,7 @@ mod test {
     }
 
     #[test]
-    fn if_condition() {
+    fn parse_if_condition() {
         let ast = parse("var x = 0; if false x = 123; else x = -20;").unwrap();
         let if_stmt: Stmt = Stmt::r#if(
             Expr::BoolLiter(false),
@@ -470,7 +469,7 @@ mod test {
     }
 
     #[test]
-    fn while_condition() {
+    fn parse_while_condition() {
         let ast = parse("var x = 0;\nwhile x < 2 x = x + 1;").unwrap();
         let while_condition = Expr::binary(Expr::ident("x"), BinaryOp::Lt, Expr::num_liter(2.));
         let while_body = Stmt::re_assign(
@@ -483,7 +482,7 @@ mod test {
     }
 
     #[test]
-    fn expected_ident_var_declaration() {
+    fn error_parse_expected_ident_var_declaration() {
         let parse_err = parse("var 3901");
         assert_matches!(
             parse_err,
@@ -492,7 +491,7 @@ mod test {
     }
 
     #[test]
-    fn expected_equal_after_ident_var_declaration() {
+    fn error_parse_expected_equal_after_ident_var_declaration() {
         let parse_err = parse("var x >= 10");
         assert_matches!(
             parse_err,
@@ -501,7 +500,7 @@ mod test {
     }
 
     #[test]
-    fn expected_equal_after_ident_re_assign() {
+    fn error_parse_expected_equal_after_ident_re_assign() {
         let parse_err = parse("var x = 0; x <= 10");
         assert_matches!(
             parse_err,
@@ -510,7 +509,7 @@ mod test {
     }
 
     #[test]
-    fn expected_closing_right_brace_for_block() {
+    fn error_parse_expected_closing_right_brace_for_block() {
         let parse_err = parse("{ var x = 0;");
         assert_matches!(
             parse_err,
@@ -528,7 +527,7 @@ mod test {
     }
 
     #[test]
-    fn invalid_stmt() {
+    fn error_parse_invalid_stmt() {
         let parse_err = parse("10 x lol");
         assert_matches!(parse_err, Err(ParseError::InvalidStmt { .. }));
 
@@ -537,7 +536,7 @@ mod test {
     }
 
     #[test]
-    fn expected_semicolon() {
+    fn error_expected_semicolon() {
         let parse_err = parse("print 10 ");
         assert_matches!(
             parse_err,
