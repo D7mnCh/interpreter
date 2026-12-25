@@ -286,8 +286,7 @@ mod test {
     }
 
     #[test]
-    // TODO
-    fn nested_while_loop() {
+    fn exec_nested_while_loop() {
         let source = "
             var x = 0;
             var y = 0;
@@ -316,7 +315,7 @@ mod test {
     }
 
     #[test]
-    fn if_inside_while_contain_break() {
+    fn error_exec_if_inside_while_contain_break() {
         /*
         var x = 0;
         var y = 0;
@@ -357,7 +356,7 @@ mod test {
     }
 
     #[test]
-    fn while_defined_outside_while() {
+    fn error_exec_while_defined_outside_while() {
         // "if true {break;}" -> error
         let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
         let mut interpreter = Interpreter::default();
@@ -366,7 +365,7 @@ mod test {
     }
 
     #[test]
-    fn if_condition_must_be_bool() {
+    fn error_exec_if_condition_must_be_bool() {
         // if "not true" {}
 
         let condition_expr = Expr::string_liter("not true");

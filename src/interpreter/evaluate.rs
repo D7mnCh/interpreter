@@ -312,7 +312,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_invalid_arithmtic_opaeration() {
+    fn error_eval_binary_op_invalid_arithmtic_opaeration() {
         // " "false + 1" " -> error
 
         let env = Environment::default();
@@ -326,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_invalid_comparison() {
+    fn error_eval_binary_op_invalid_comparison() {
         // " "Hello" > 1 " -> error
 
         let env = Environment::default();
@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_divided_by_zero() {
+    fn error_eval_binary_op_divided_by_zero() {
         // " 100/0 " -> error
 
         let env = Environment::default();
@@ -354,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn binary_op_and_operands_must_be_bool() {
+    fn error_eval_binary_op_and_operands_must_be_bool() {
         // " true && 1 " -> error
         // same as having ||
 
@@ -369,7 +369,7 @@ mod tests {
     }
 
     #[test]
-    fn unary_op_invalid_number() {
+    fn error_eval_unary_op_invalid_number() {
         // " -"hack" " -> error
 
         let env = Environment::default();
@@ -383,7 +383,7 @@ mod tests {
     }
 
     #[test]
-    fn unary_op_must_be_bool() {
+    fn error_eval_unary_op_must_be_bool() {
         // "!1" -> error
 
         let env = Environment::default();
@@ -397,7 +397,7 @@ mod tests {
     }
 
     #[test]
-    fn variable_undeclared() {
+    fn error_eval_variable_undeclared() {
         // "print x ;" -> error, where x come from ?
 
         let env = Environment::default(); // doesn't store any

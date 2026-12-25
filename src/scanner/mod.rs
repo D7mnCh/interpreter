@@ -405,7 +405,7 @@ mod test {
     }
 
     #[test]
-    fn scan_float_num_two_dats() {
+    fn error_scan_float_num_two_dats() {
         let scan_error = scan("10.100.00");
         assert_matches!(scan_error, Err(ScanError::ExpectedDigit { .. }));
     }
@@ -447,7 +447,7 @@ mod test {
     }
 
     #[test]
-    fn scan_garbage_num() {
+    fn error_scan_garbage_num() {
         let scan_error = scan("10.10oo");
         assert_matches!(scan_error, Err(ScanError::ExpectedDigit { .. }));
     }
@@ -459,13 +459,13 @@ mod test {
     }
 
     #[test]
-    fn scan_invalid_token() {
+    fn error_scan_invalid_token() {
         let scan_error = scan("var x @ 10");
         assert_matches!(scan_error, Err(ScanError::UnexpectedLexeme { .. }));
     }
 
     #[test]
-    fn scan_unterminated_string() {
+    fn error_scan_unterminated_string() {
         let scan_error = scan("var x = \";\nprint x ;");
         assert_matches!(scan_error, Err(ScanError::UnterminatedString { .. }));
     }
