@@ -8,7 +8,6 @@ pub enum Stmt {
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
-    // TODO add support for break
     While { condition_expr: Expr, stmt: Box<Stmt> },
     Break,
 }

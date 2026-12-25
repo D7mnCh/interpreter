@@ -115,7 +115,7 @@ impl Interpreter {
     }
 }
 
-// NOTE can u pls use your parser to generate the ast instead of hard coded?
+// TODO convert hard codding ast with generated one using parse()
 // these tests are for stmt execution
 #[cfg(test)]
 mod test {
@@ -124,6 +124,17 @@ mod test {
         expr::{BinaryOp, Expr},
         stmt::Stmt,
     };
+
+    fn parse(source: &str) -> Ast {
+        use crate::parser::Parser;
+        use crate::scanner::Scanner;
+
+        let source: Vec<char> = source.chars().collect();
+        let mut scanner = Scanner::new(&source);
+        let tokens = scanner.tokenize().unwrap();
+
+        Parser::new(tokens).parse().unwrap()
+    }
 
     #[test]
     fn exec_print() {
@@ -257,11 +268,12 @@ mod test {
 
         let while_condition = Expr::binary(Expr::ident("x"), BinaryOp::Lt, Expr::num_liter(10.));
         let block_body = vec![
-        Stmt::re_assign(
-            "x",
-            Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(5.)),
-        ),
-        Stmt::Break];
+            Stmt::re_assign(
+                "x",
+                Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(5.)),
+            ),
+            Stmt::Break,
+        ];
         let block_stmt = Stmt::block(block_body);
         let while_stmt: Stmt = Stmt::r#while(while_condition, block_stmt);
         stmts.push(while_stmt);
@@ -275,7 +287,33 @@ mod test {
 
     #[test]
     // TODO
-    fn nested_while_loop() {}
+    fn nested_while_loop() {
+        let source = "
+            var x = 0;
+            var y = 0;
+            while true {
+                x = x + 1;
+                while y != 1 {
+                    y = y + 1;
+                    break;
+                }
+
+                if x == 5 {
+                    break;
+                }
+            }
+            ";
+        let ast = parse(source);
+
+        let mut interpreter = Interpreter::default();
+        interpreter.interpret(ast).unwrap();
+
+        let x = interpreter.env.get_var_value("x").unwrap();
+        let y = interpreter.env.get_var_value("y").unwrap();
+
+        assert_eq!(*x, LoxValue::Number(5.));
+        assert_eq!(*y, LoxValue::Number(1.));
+    }
 
     #[test]
     fn if_inside_while_contain_break() {
@@ -295,15 +333,16 @@ mod test {
         stmts.push(Stmt::var_decl("y", Expr::num_liter(0.)));
 
         let block_body = vec![
-        Stmt::re_assign(
-            "x",
-            Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
-        ),
-        Stmt::r#if(
-            Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)),
-            Stmt::Break,
-            None,
-        )];
+            Stmt::re_assign(
+                "x",
+                Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
+            ),
+            Stmt::r#if(
+                Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)),
+                Stmt::Break,
+                None,
+            ),
+        ];
 
         let while_body = Stmt::Block(block_body);
         let while_stmt = Stmt::r#while(Expr::bool_liter(true), while_body);
