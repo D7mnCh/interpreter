@@ -14,7 +14,9 @@ pub enum RuntimeError {
     IfConditionMustBeBool,
     WhileConditionMustBeBool,
 
-    BreakDefinedOutsideWhile,
+    FunctionCallNameNotValid,
+    FunctionNotDefined,
+    FunctionCallArityNotValid,
 }
 
 impl RuntimeError {
@@ -47,8 +49,14 @@ impl RuntimeError {
             RuntimeError::WhileConditionMustBeBool => {
                 eprintln!("[Runtime Error]: Invalid While condition, condition must be bool")
             }
-            RuntimeError::BreakDefinedOutsideWhile => {
-                eprintln!("[Runtime Error]: break defined outside a loop")
+            RuntimeError::FunctionCallNameNotValid => {
+                eprintln!("[Runtime Error]: function call name not valid")
+            }
+            RuntimeError::FunctionNotDefined => {
+                eprintln!("[Runtime Error]: function not defined")
+            }
+            RuntimeError::FunctionCallArityNotValid => {
+                eprintln!("[Runtime Error]: function args is too many or too few")
             }
         }
     }

@@ -1,8 +1,10 @@
 use super::expr::Expr;
 use std::fmt::Debug;
 
+// TODO continue stmt
 #[derive(Clone, PartialEq, Debug)]
 pub enum Stmt {
+    // TODO print should be an std function
     Print(Expr),
     VarDecl { var_name: String, expr: Expr },
     ReAssing { var_name: String, expr: Expr },
@@ -10,9 +12,19 @@ pub enum Stmt {
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
     While { condition_expr: Expr, stmt: Box<Stmt> },
     Break,
+    FuncDecl { name: String, params: Vec<String>, body: Box<Stmt> },
+    Return(Expr),
 }
 
 impl Stmt {
+    pub fn func_decl(name: String, params: Vec<String>, body: Stmt) -> Stmt {
+        Stmt::FuncDecl { name, params, body: Box::new(body) }
+    }
+
+    pub fn r#return(expr: Expr) -> Stmt {
+        Stmt::Return(expr)
+    }
+
     pub fn r#if(condition_expr: Expr, stmt: Stmt, else_stmt: Option<Stmt>) -> Self {
         match else_stmt {
             Some(else_stmt) => Self::If {
