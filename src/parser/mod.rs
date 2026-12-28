@@ -1,13 +1,9 @@
 /*
-set of rules used by parser as valid langauge syntax, represented as _
-program        → statement* EOF ;
-statement      → VarDecl
-               | printStmt
-               | reAssignment
-               | block
-               | IfStmt
-               | break
-               | whileLoop ;
+set of rules (grammar) used by parser as valid language syntax, represented as _ .
+program        → func_decl* EOF ;
+
+statement      → VarDecl | printStmt | reAssignment | block | IfStmt
+               | break | whileLoop | func_decl | return ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statement )? ;
 whileLoop      → "while" expression statement ;
@@ -15,6 +11,11 @@ break          → "break" ';' ;
 block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
+func_decl      → "func" IDENTIFIAR '(' parameters? ')' statement
+               | statement ;
+parameters     → IDENTIFIAR (',' IDENTIFIAR)* ;
+return         → "return" expression ';' ;
+
 expression     → logical_or ;
 logical_or     → logical_and ( "||" logical_and )* ;
 logical_and    → equality ("&&" equality)* ;
@@ -22,8 +23,9 @@ equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison     → term ( ( '>' | ">=" | '<' | "<=" ) term )* ;
 term           → factor ( ( '-' | '+' ) factor )* ;
 factor         → unary ( ( '/' | '*' ) unary )* ;
-unary          → ( '!' | '-' ) unary
-               | primary ;
+unary          → ( '!' | '-' ) unary | function_call ;
+function_call  → primary '(' arguments? ')' ;
+arguments      → expression (',' expression)* ;
 primary        → NUMBER | STRING | "true" | "false" | "nil"
                | '(' expression ')' | IDENTIFIAR ;
 */
@@ -39,16 +41,19 @@ use stmt::Stmt;
 
 pub type Ast = Vec<Stmt>;
 
+#[derive(Default)]
 pub struct Parser {
     // NOTE I won't mutate tokens, maybe make it as &'static[Token]?
     tokens: Vec<Token>,
     current_token_indx: usize,
+    func_depth: u8,
+    while_depth: usize,
 }
 
 // parser utils
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Parser {
-        Self { tokens, current_token_indx: 0 }
+        Self { tokens, ..Default::default() }
     }
 
     fn next_token(&mut self) -> Token {
@@ -104,6 +109,19 @@ impl Parser {
 
         Ok(expr)
     }
+
+    fn check_token_ident_next(&mut self, token: Token) -> Result<Token, ParseError> {
+        if token.get_token_type() != TokenType::Identifier {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::RightParen,
+                found: self.peek_current_token(),
+            });
+        }
+
+        let _ident = self.next_token();
+
+        Ok(token)
+    }
 }
 
 // the actual parser impl using the recursion descenet method
@@ -121,8 +139,12 @@ impl Parser {
             return self.if_stmt();
         } else if self.match_current_token_type_next(&[TokenType::While]) {
             return self.while_stmt();
-        } else if self.match_current_token_type_next(&[TokenType::Break]) {
+        } else if self.match_current_token_type_next(&[TokenType::Break]) && self.while_depth != 0 {
             return self.break_stmt();
+        } else if self.match_current_token_type_next(&[TokenType::Func]) && self.func_depth == 0 {
+            return self.func_decl();
+        } else if self.match_current_token_type_next(&[TokenType::Return]) {
+            return self.return_stmt();
         }
 
         Err(ParseError::InvalidStmt { line: self.peek_current_token().get_line() })
@@ -151,8 +173,12 @@ impl Parser {
     }
 
     fn while_stmt(&mut self) -> Result<Stmt, ParseError> {
+        self.while_depth += 1;
+
         let expr = self.expr()?;
         let stmt = self.stmt()?;
+
+        self.while_depth -= 1;
 
         Ok(Stmt::r#while(expr, stmt))
     }
@@ -218,6 +244,68 @@ impl Parser {
         }
 
         Ok(Stmt::Block(stmts))
+    }
+
+    // NOTE procedure (func that returns nothing)
+    // NOTE define a func/procedure as "foo :: (x,y) {...}", don't know about proc
+    fn func_decl(&mut self) -> Result<Stmt, ParseError> {
+        self.func_depth += 1;
+
+        if !self.match_current_token_type_next(&[TokenType::Identifier]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Identifier,
+                found: self.peek_current_token(),
+            });
+        }
+
+        let func_name = self.prev_token().get_lexeme().to_owned();
+
+        if self.match_current_token_type_next(&[TokenType::LeftParen]) {
+            let params_as_tokens = self.func_parameters()?;
+            let params_as_string =
+                params_as_tokens.into_iter().map(|ident| ident.get_lexeme().to_owned()).collect();
+
+            if !self.match_current_token_type_next(&[TokenType::RightParen]) {
+                return Err(ParseError::ExpectedToken {
+                    expected: TokenType::RightParen,
+                    found: self.peek_current_token(),
+                });
+            }
+
+            let body = self.stmt()?;
+
+            return Ok(Stmt::func_decl(func_name, params_as_string, body));
+        }
+
+        let stmt = self.stmt();
+
+        self.func_depth -= 1;
+
+        stmt
+    }
+
+    // TODO errors
+    fn func_parameters(&mut self) -> Result<Vec<Token>, ParseError> {
+        let mut idents = Vec::new();
+
+        if self.peek_current_token().get_token_type() == TokenType::RightParen {
+            return Ok(idents);
+        }
+
+        let ident = self.check_token_ident_next(self.peek_current_token())?;
+        idents.push(ident);
+
+        while self.match_current_token_type_next(&[TokenType::Comma]) {
+            let ident = self.check_token_ident_next(self.peek_current_token())?;
+            idents.push(ident);
+        }
+
+        Ok(idents)
+    }
+
+    fn return_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let expr = self.expr_stmt()?;
+        Ok(Stmt::r#return(expr))
     }
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
@@ -307,6 +395,7 @@ impl Parser {
 
         Ok(left)
     }
+
     fn unary(&mut self) -> Result<Expr, ParseError> {
         // first match if it an unary op or a priamry (need a method?)
         if self.match_current_token_type_next(&[TokenType::Bang, TokenType::Minus]) {
@@ -316,7 +405,42 @@ impl Parser {
             return Ok(Expr::unary(op, right));
         }
 
-        self.primary()
+        self.function_call()
+    }
+
+    fn function_call(&mut self) -> Result<Expr, ParseError> {
+        let expr = self.primary()?;
+
+        if self.match_current_token_type_next(&[TokenType::LeftParen]) {
+            let args = self.arguments()?;
+
+            if !self.match_current_token_type_next(&[TokenType::RightParen]) {
+                return Err(ParseError::ExpectedToken {
+                    expected: TokenType::RightParen,
+                    found: self.peek_current_token(),
+                });
+            }
+
+            return Ok(Expr::func_call(expr, args));
+        }
+
+        Ok(expr)
+    }
+
+    // TODO errors
+    fn arguments(&mut self) -> Result<Vec<Expr>, ParseError> {
+        let mut exprs = Vec::new();
+
+        if self.peek_current_token().get_token_type() == TokenType::RightParen {
+            return Ok(exprs);
+        }
+
+        exprs.push(self.expr()?);
+        while self.match_current_token_type_next(&[TokenType::Comma]) {
+            exprs.push(self.expr()?);
+        }
+
+        Ok(exprs)
     }
 
     fn primary(&mut self) -> Result<Expr, ParseError> {
@@ -354,11 +478,9 @@ impl Parser {
     }
 
     pub fn parse(&mut self) -> Result<Ast, ParseError> {
-        // NOTE i want to build stmts in place if that idiomatic to remove mut
         let mut stmts = Vec::new();
         while !self.is_tokens_end() {
-            let stmt = self.stmt()?;
-            stmts.push(stmt);
+            stmts.push(self.stmt()?);
         }
 
         Ok(stmts)

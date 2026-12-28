@@ -28,6 +28,7 @@ pub enum Expr {
     Unary { op: UnaryOp, right: Box<Expr> },
     Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
     Grouping(Box<Expr>), // ( )
+    FuncCall { expr: Box<Expr>, args: Vec<Expr> },
 }
 
 impl Expr {
@@ -63,6 +64,10 @@ impl Expr {
     pub fn grouping(expr: Expr) -> Expr {
         Expr::Grouping(expr.into())
     }
+
+    pub fn func_call(expr: Expr, args: Vec<Expr>) -> Expr {
+        Expr::FuncCall { expr: Box::new(expr), args }
+    }
 }
 
 impl Expr {
@@ -86,6 +91,7 @@ impl Expr {
                 format!("({1} {0})", right.pretty(), op.as_str())
             }
             Expr::Grouping(expr) => format!("(group {})", expr.pretty()),
+            Expr::FuncCall { expr, args } => format!("(func {} ({args:?}))", expr.pretty()), // NOTE i might need custom Vec<Expr> Display
         }
     }
 }

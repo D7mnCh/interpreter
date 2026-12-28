@@ -5,6 +5,7 @@ pub enum ParseError {
     ExpectedExpr { found: Token },
     // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
+    // NOTE give more info, or seperate to multiple variants
     InvalidStmt { line: usize },
 }
 
