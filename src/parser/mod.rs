@@ -143,7 +143,7 @@ impl Parser {
             return self.break_stmt();
         } else if self.match_current_token_type_next(&[TokenType::Func]) && self.func_depth == 0 {
             return self.func_decl();
-        } else if self.match_current_token_type_next(&[TokenType::Return]) {
+        } else if self.match_current_token_type_next(&[TokenType::Return]) && self.func_depth == 1 {
             return self.return_stmt();
         }
 

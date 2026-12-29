@@ -1,3 +1,4 @@
+// TODO exec mod and eval mod
 pub mod environment;
 mod error;
 pub mod lox_value;
@@ -58,7 +59,6 @@ impl Interpreter {
                     self.env.define_var(arg_name, eval_arg);
                 }
 
-                // exec stmt and should return value
                 let control_flow = self.execute(func_info.body)?;
                 let return_value = match control_flow {
                     ControlFlow::Break(lv) => lv,
@@ -211,8 +211,11 @@ impl Interpreter {
                 let mut flow = ControlFlow::Continue(LoxValue::Nil);
                 for stmt in stmts {
                     let check_flow = self.execute(stmt)?;
-                    if matches!(check_flow, ControlFlow::Break(_)) {
-                        flow = check_flow
+                    if check_flow == ControlFlow::Break(LoxValue::Nil) {
+                        flow = check_flow;
+                    } else if matches!(check_flow, ControlFlow::Break(_)) {
+                        flow = check_flow;
+                        break;
                     }
                 }
 
@@ -740,14 +743,15 @@ mod exec_test {
         assert_eq!(*value, LoxValue::Number(10.))
     }
 
-    #[test]
-    fn error_exec_while_defined_outside_while() {
-        // "if true {break;}" -> error
-        let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
-        let mut interpreter = Interpreter::default();
-        let error = interpreter.execute(if_stmt);
-        assert_eq!(error, Err(RuntimeError::BreakDefinedOutsideWhile))
-    }
+    // TODO port it to parser
+    // #[test]
+    // fn error_exec_while_defined_outside_while() {
+    //     // "if true {break;}" -> error
+    //     let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
+    //     let mut interpreter = Interpreter::default();
+    //     let error = interpreter.execute(if_stmt);
+    //     assert_eq!(error, Err(RuntimeError::BreakDefinedOutsideWhile))
+    // }
 
     #[test]
     fn error_exec_if_condition_must_be_bool() {

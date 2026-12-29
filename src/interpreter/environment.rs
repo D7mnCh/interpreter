@@ -29,23 +29,11 @@ impl Environment {
     }
 
     pub fn get_func_info(&self, func_name: &str) -> Result<FuncInfo, RuntimeError> {
-        for func_info in &self.functions {
-            if func_info.name == func_name {
-                return Ok(func_info.clone());
-            }
-        }
-        let Some(func_info) =
-            self.enclosing.as_ref().and_then(|enclosing| enclosing.get_func_info(func_name).ok())
-        else {
-            return Err(RuntimeError::FunctionCallNameNotValid);
-        };
-        Ok(func_info)
-
-        // self.functions.get(func_name)
-        //     .or_else(||{
-        //         self.enclosing.as_ref().and_then(|enclosing| enclosing.get_func_name(func_name).ok())
-        //     })
-        //     .ok_or(RuntimeError::FunctionCallNameNotValid)
+        self.functions
+            .iter()
+            .find(|&item| item.name == func_name)
+            .cloned()
+            .ok_or(RuntimeError::FunctionCallNameNotValid)
     }
 
     pub fn define_var(&mut self, var_name: &str, lox_value: LoxValue) {

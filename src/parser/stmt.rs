@@ -12,6 +12,11 @@ pub enum Stmt {
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
     While { condition_expr: Expr, stmt: Box<Stmt> },
     Break,
+    // TODO recursion, some recursions work, other don't
+    // TODO deny decl func inside innner scope e.g if, while or block stmts
+    // TODO func_call if return nil == func_call_stmt
+    // TODO test
+    // TODO std api
     FuncDecl { name: String, params: Vec<String>, body: Box<Stmt> },
     Return(Expr),
 }

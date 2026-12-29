@@ -35,11 +35,11 @@ fn main() -> Result<()> {
 fn print_help() {
     println!(
         "Usage:
-        cargo run -- <file.lox>               |-> run the interpreter from this given file
+        cargo run <file.lox>               |-> run the interpreter from this given file
         cargo run                             |-> run the REPL
-        cargo run -- <file.lox> --tokens      |-> output tokens from given file
-        cargo run -- <file.lox> --tokens-type |-> output tokens type from given file
-        cargo run -- <file.lox> --ast output  |-> the ast from given file
+        cargo run <file.lox> --tokens      |-> output tokens from given file
+        cargo run <file.lox> --tokens-type |-> output tokens type from given file
+        cargo run <file.lox> --ast output  |-> the ast from given file
 
         cargo run -- --help                   |-> show help
         cargo run -- -h                       |-> show help

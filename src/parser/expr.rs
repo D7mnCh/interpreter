@@ -1,17 +1,3 @@
-/*
-expression representation
-expression     → literal
-               | unary
-               | binary
-               | grouping ;
-literal        → NUMBER | STRING | "true" | "false" | "nil" ;
-grouping       → "(" expression ")" ;
-unary          → ( "-" | "!" ) expression ;
-binary         → expression operator expression ;
-operator       → "==" | "!=" | "<" | "<=" | ">" | ">="
-               | "+"  | "-"  | "*" | "/" ;
-*/
-
 use std::fmt::Debug;
 
 // can't do Expr<T> cuz the recursion of Expr when choosing Literal(T) variant, all will have the
@@ -28,6 +14,7 @@ pub enum Expr {
     Unary { op: UnaryOp, right: Box<Expr> },
     Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
     Grouping(Box<Expr>), // ( )
+    // TODO test
     FuncCall { expr: Box<Expr>, args: Vec<Expr> },
 }
 
