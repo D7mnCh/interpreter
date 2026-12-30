@@ -88,6 +88,7 @@ pub enum TokenType {
     Var,
     While,
     Break,
+    Continue,
 }
 
 impl TokenType {
@@ -140,6 +141,7 @@ impl TokenType {
             Self::Var => "var",
             Self::While => "while",
             Self::Break => "break",
+            Self::Continue => "continue",
         }
     }
 }

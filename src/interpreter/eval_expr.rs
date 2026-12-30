@@ -1,10 +1,8 @@
-use super::Interpreter;
 use super::environment::Environment;
 use super::error::RuntimeError;
 use super::lox_value::LoxValue;
+use super::{ControlFlow, Interpreter};
 use crate::parser::expr::{BinaryOp, Expr, UnaryOp};
-
-use std::ops::ControlFlow;
 
 impl Interpreter {
     pub fn evaluate(&mut self, expr: Expr) -> Result<LoxValue, RuntimeError> {
@@ -47,8 +45,8 @@ impl Interpreter {
 
                 let control_flow = self.execute(func_info.body)?;
                 let return_value = match control_flow {
-                    ControlFlow::Break(lv) => lv,
-                    ControlFlow::Continue(_) => LoxValue::Nil,
+                    ControlFlow::Return(lv) => lv,
+                    _ => LoxValue::Nil,
                 };
 
                 self.env = *self

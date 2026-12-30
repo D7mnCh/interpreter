@@ -199,6 +199,7 @@ impl<'a> Scanner<'a> {
             ("var".to_string(), TokenType::Var),
             ("while".to_string(), TokenType::While),
             ("break".to_string(), TokenType::Break),
+            ("continue".to_string(), TokenType::Continue),
         ]
         .into_iter()
         .find(|(keyword_as_lexeme, _)| *keyword_as_lexeme == lexeme) else {

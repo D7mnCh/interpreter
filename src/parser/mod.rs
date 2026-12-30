@@ -3,16 +3,16 @@ set of rules (grammar) used by parser as valid language syntax, represented as _
 program        → func_decl* EOF ;
 
 statement      → VarDecl | printStmt | reAssignment | block | IfStmt
-               | break | whileLoop | func_decl | return ;
+               | break | whileLoop | continue | func_decl | return ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statement )? ;
 whileLoop      → "while" expression statement ;
+continue       → "continue" ';' ;
 break          → "break" ';' ;
 block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
-func_decl      → "func" IDENTIFIAR '(' parameters? ')' statement
-               | statement ;
+func_decl      → "func" IDENTIFIAR '(' parameters? ')' statement ;
 parameters     → IDENTIFIAR (',' IDENTIFIAR)* ;
 return         → "return" expression ';' ;
 
@@ -141,6 +141,10 @@ impl Parser {
             return self.while_stmt();
         } else if self.match_current_token_type_next(&[TokenType::Break]) && self.while_depth != 0 {
             return self.break_stmt();
+        } else if self.match_current_token_type_next(&[TokenType::Continue])
+            && self.while_depth != 0
+        {
+            return self.continue_stmt();
         } else if self.match_current_token_type_next(&[TokenType::Func]) && self.func_depth == 0 {
             return self.func_decl();
         } else if self.match_current_token_type_next(&[TokenType::Return]) && self.func_depth == 1 {
@@ -192,6 +196,17 @@ impl Parser {
         }
 
         Ok(Stmt::r#break())
+    }
+
+    fn continue_stmt(&mut self) -> Result<Stmt, ParseError> {
+        if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::Semicolon,
+                found: self.peek_current_token(),
+            });
+        }
+
+        Ok(Stmt::r#continue())
     }
 
     fn if_stmt(&mut self) -> Result<Stmt, ParseError> {
