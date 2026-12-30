@@ -2,10 +2,7 @@ use super::Interpreter;
 use super::environment::Environment;
 use super::error::RuntimeError;
 use super::lox_value::LoxValue;
-use crate::parser::{
-    Ast,
-    stmt::Stmt,
-};
+use crate::parser::{Ast, stmt::Stmt};
 
 use std::ops::ControlFlow;
 
@@ -18,7 +15,7 @@ impl Interpreter {
         Ok(())
     }
 
-    pub fn execute(&mut self, stmt: Stmt) -> Result<ControlFlow<LoxValue, LoxValue>, RuntimeError> {
+    pub fn execute(&mut self, stmt: Stmt) -> Result<ControlFlow<LoxValue>, RuntimeError> {
         match stmt {
             Stmt::Block(stmts) => {
                 // snapshot current env cuz self.env will be child env, after the block
@@ -28,7 +25,7 @@ impl Interpreter {
                 let prev_env = self.env.clone();
                 self.env = Environment::new_scope(prev_env);
 
-                let mut flow = ControlFlow::Continue(LoxValue::Nil);
+                let mut flow = ControlFlow::Continue(());
                 for stmt in stmts {
                     let check_flow = self.execute(stmt)?;
                     if check_flow == ControlFlow::Break(LoxValue::Nil) {
@@ -53,20 +50,20 @@ impl Interpreter {
                 let expr = self.evaluate(expr)?;
                 self.print_output_raw = expr.pretty();
                 println!("{}", self.print_output_raw);
-                Ok(ControlFlow::Continue(LoxValue::Nil))
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::VarDecl { var_name, expr } => {
                 let expr = self.evaluate(expr)?;
                 self.env.define_var(&var_name, expr);
-                Ok(ControlFlow::Continue(LoxValue::Nil))
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::ReAssing { var_name, expr } => {
                 let expr = self.evaluate(expr)?;
                 let expr_old = self.env.get_mut_var_value(&var_name)?;
                 *expr_old = expr;
-                Ok(ControlFlow::Continue(LoxValue::Nil))
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::If { condition_expr, stmt, else_stmt } => {
@@ -76,7 +73,7 @@ impl Interpreter {
                     LoxValue::Bool(false) if let Some(else_stmt) = else_stmt => {
                         self.execute(*else_stmt)
                     }
-                    LoxValue::Bool(false) => Ok(ControlFlow::Continue(LoxValue::Nil)),
+                    LoxValue::Bool(false) => Ok(ControlFlow::Continue(())),
                     _ => Err(RuntimeError::IfConditionMustBeBool),
                 }
             }
@@ -95,14 +92,14 @@ impl Interpreter {
                     }
                 }
 
-                Ok(ControlFlow::Continue(LoxValue::Nil))
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::Break => Ok(ControlFlow::Break(LoxValue::Nil)),
 
             Stmt::FuncDecl { name, params, body } => {
                 self.env.define_func(name, params, *body);
-                Ok(ControlFlow::Continue(LoxValue::Nil))
+                Ok(ControlFlow::Continue(()))
             }
 
             Stmt::Return(expr) => Ok(ControlFlow::Break(self.evaluate(expr)?)),

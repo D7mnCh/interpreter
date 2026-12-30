@@ -48,7 +48,7 @@ impl Interpreter {
                 let control_flow = self.execute(func_info.body)?;
                 let return_value = match control_flow {
                     ControlFlow::Break(lv) => lv,
-                    ControlFlow::Continue(lv) => lv,
+                    ControlFlow::Continue(_) => LoxValue::Nil,
                 };
 
                 self.env = *self

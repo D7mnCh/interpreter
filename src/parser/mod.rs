@@ -260,28 +260,29 @@ impl Parser {
 
         let func_name = self.prev_token().get_lexeme().to_owned();
 
-        if self.match_current_token_type_next(&[TokenType::LeftParen]) {
-            let params_as_tokens = self.func_parameters()?;
-            let params_as_string =
-                params_as_tokens.into_iter().map(|ident| ident.get_lexeme().to_owned()).collect();
-
-            if !self.match_current_token_type_next(&[TokenType::RightParen]) {
-                return Err(ParseError::ExpectedToken {
-                    expected: TokenType::RightParen,
-                    found: self.peek_current_token(),
-                });
-            }
-
-            let body = self.stmt()?;
-
-            return Ok(Stmt::func_decl(func_name, params_as_string, body));
+        if !self.match_current_token_type_next(&[TokenType::LeftParen]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::LeftParen,
+                found: self.peek_current_token(),
+            });
         }
 
-        let stmt = self.stmt();
+        let params_as_tokens = self.func_parameters()?;
+        let params_as_string =
+            params_as_tokens.into_iter().map(|ident| ident.get_lexeme().to_owned()).collect();
+
+        if !self.match_current_token_type_next(&[TokenType::RightParen]) {
+            return Err(ParseError::ExpectedToken {
+                expected: TokenType::RightParen,
+                found: self.peek_current_token(),
+            });
+        }
+
+        let body = self.stmt()?;
 
         self.func_depth -= 1;
 
-        stmt
+        Ok(Stmt::func_decl(func_name, params_as_string, body))
     }
 
     // TODO errors
