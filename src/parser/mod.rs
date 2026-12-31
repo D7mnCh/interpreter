@@ -3,7 +3,7 @@ set of rules (grammar) used by parser as valid language syntax, represented as _
 program        → func_decl* EOF ;
 
 statement      → VarDecl | printStmt | reAssignment | block | IfStmt
-               | break | whileLoop | continue | func_decl | return ;
+               | break | whileLoop | continue | funcDecl | FuncCallStmt | return ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statement )? ;
 whileLoop      → "while" expression statement ;
@@ -12,7 +12,8 @@ break          → "break" ';' ;
 block          → '{' statement* '}'
 reAssignment   → IDENTIFIER '=' expression ';' ;
 printStmt      → print expression ';' ;
-func_decl      → "func" IDENTIFIAR '(' parameters? ')' statement ;
+funcDecl       → "func" IDENTIFIAR '(' parameters? ')' statement ;
+FuncCallStmt   → FuncCallExpr ';' ;
 parameters     → IDENTIFIAR (',' IDENTIFIAR)* ;
 return         → "return" expression ';' ;
 
@@ -23,8 +24,8 @@ equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison     → term ( ( '>' | ">=" | '<' | "<=" ) term )* ;
 term           → factor ( ( '-' | '+' ) factor )* ;
 factor         → unary ( ( '/' | '*' ) unary )* ;
-unary          → ( '!' | '-' ) unary | function_call ;
-function_call  → primary '(' arguments? ')' ;
+unary          → ( '!' | '-' ) unary | FuncCallExpr ;
+FuncCallExpr   → primary '(' arguments? ')' ;
 arguments      → expression (',' expression)* ;
 primary        → NUMBER | STRING | "true" | "false" | "nil"
                | '(' expression ')' | IDENTIFIAR ;
@@ -56,6 +57,7 @@ impl Parser {
         Self { tokens, ..Default::default() }
     }
 
+    // it's not the some one as in scanner, return next token instead of prev
     fn next_token(&mut self) -> Token {
         // needed especially for REPL, e.g if missing ';' before "EOF", next_token() get called
         // at parse() for next tokens resulting out of bound indexing
@@ -87,6 +89,11 @@ impl Parser {
         self.tokens[self.current_token_indx].clone()
     }
 
+    fn peek_next_token(&self) -> Token {
+        assert!(!self.is_tokens_end());
+        self.tokens[self.current_token_indx + 1].clone()
+    }
+
     // used after self.match_current_token_type()
     fn prev_token(&self) -> Token {
         self.tokens[self.current_token_indx - 1].clone()
@@ -97,6 +104,7 @@ impl Parser {
         token_type == TokenType::Eof
     }
 
+    // NOTE should this method return Stmt instead of expr cuz of the name
     fn expr_stmt(&mut self) -> Result<Expr, ParseError> {
         let expr = self.expr()?;
 
@@ -131,8 +139,16 @@ impl Parser {
             return self.variable_declaration();
         } else if self.match_current_token_type_next(&[TokenType::Print]) {
             return self.print_stmt();
-        } else if self.match_current_token_type_next(&[TokenType::Identifier]) {
+            // only peek, right operand can be false, this will cause issues with the same right
+            // operand of an if stmt (like the one under).
+        } else if self.peek_current_token().get_token_type() == TokenType::Identifier
+            && self.peek_next_token().get_token_type() == TokenType::Equal
+        {
             return self.re_assignment();
+        } else if self.peek_current_token().get_token_type() == TokenType::Identifier
+            && self.peek_next_token().get_token_type() == TokenType::LeftParen
+        {
+            return self.func_call_stmt();
         } else if self.match_current_token_type_next(&[TokenType::LeftBrace]) {
             return self.block();
         } else if self.match_current_token_type_next(&[TokenType::If]) {
@@ -222,7 +238,8 @@ impl Parser {
     }
 
     fn re_assignment(&mut self) -> Result<Stmt, ParseError> {
-        let var_name = self.prev_token().get_lexeme().to_owned();
+        let var_name = self.peek_current_token().get_lexeme().to_owned();
+        let _ident = self.next_token();
 
         if !self.match_current_token_type_next(&[TokenType::Equal]) {
             return Err(ParseError::ExpectedToken {
@@ -324,6 +341,11 @@ impl Parser {
         Ok(Stmt::r#return(expr))
     }
 
+    fn func_call_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let func_call_expr = self.expr_stmt()?;
+        Ok(Stmt::FuncCallStmt { func_call_expr })
+    }
+
     fn expr(&mut self) -> Result<Expr, ParseError> {
         self.logical_or()
     }
@@ -421,10 +443,10 @@ impl Parser {
             return Ok(Expr::unary(op, right));
         }
 
-        self.function_call()
+        self.func_call_expr()
     }
 
-    fn function_call(&mut self) -> Result<Expr, ParseError> {
+    fn func_call_expr(&mut self) -> Result<Expr, ParseError> {
         let expr = self.primary()?;
 
         if self.match_current_token_type_next(&[TokenType::LeftParen]) {
@@ -619,6 +641,8 @@ mod test {
         assert_eq!(ast[1], while_stmt); // ast
     }
 
+    // TODO swap error_parse to parse_error func_name -.-
+
     #[test]
     fn error_parse_expected_ident_var_declaration() {
         let parse_err = parse("var 3901");
@@ -637,14 +661,6 @@ mod test {
         )
     }
 
-    #[test]
-    fn error_parse_expected_equal_after_ident_re_assign() {
-        let parse_err = parse("var x = 0; x <= 10");
-        assert_matches!(
-            parse_err,
-            Err(ParseError::ExpectedToken { expected: TokenType::Equal, .. })
-        )
-    }
 
     #[test]
     fn error_parse_expected_closing_right_brace_for_block() {

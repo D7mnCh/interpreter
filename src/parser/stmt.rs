@@ -1,7 +1,6 @@
 use super::expr::Expr;
 use std::fmt::Debug;
 
-// TODO continue stmt
 #[derive(Clone, PartialEq, Debug)]
 pub enum Stmt {
     // TODO print should be an std function
@@ -13,18 +12,20 @@ pub enum Stmt {
     While { condition_expr: Expr, stmt: Box<Stmt> },
     Break,
     Continue,
-    // TODO recursion, some recursions work, other don't
-    // TODO deny decl func inside innner scope e.g if, while or block stmts
-    // TODO func_call if return nil == func_call_stmt
     // TODO test
     // TODO std api
     FuncDecl { name: String, params: Vec<String>, body: Box<Stmt> },
+    FuncCallStmt { func_call_expr: Expr },
     Return(Expr),
 }
 
 impl Stmt {
     pub fn func_decl(name: String, params: Vec<String>, body: Stmt) -> Stmt {
         Stmt::FuncDecl { name, params, body: Box::new(body) }
+    }
+
+    pub fn func_call_stmt(func_call_expr: Expr) -> Stmt {
+        Stmt::FuncCallStmt { func_call_expr }
     }
 
     pub fn r#return(expr: Expr) -> Stmt {

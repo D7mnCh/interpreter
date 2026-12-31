@@ -96,10 +96,16 @@ impl Interpreter {
             }
 
             Stmt::Break => Ok(ControlFlow::BreakLoop),
+
             Stmt::Continue => Ok(ControlFlow::BreakLoop),
 
             Stmt::FuncDecl { name, params, body } => {
                 self.env.define_func(name, params, *body);
+                Ok(ControlFlow::Continue)
+            }
+
+            Stmt::FuncCallStmt { func_call_expr } => {
+                let _ = self.evaluate(func_call_expr)?;
                 Ok(ControlFlow::Continue)
             }
 
