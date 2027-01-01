@@ -32,7 +32,7 @@ impl<'a> Scanner<'a> {
         self.lexeme_pos_current_line
     }
 
-    // used Option to ignore some lexemes e.g '\n','//*', ... cuz they either a ty or and scan error
+    // used Option to ignore some lexemes e.g '\n','//*', ... cuz they're not either a ty or and scan error
     fn scan_tokens(&mut self) -> Option<Result<TokenType, ScanError>> {
         // i was scanning source with lines() method, i face a problem where if the lexeme is
         //compacted together like var=10, i've to impl the current approach and i think it make the
@@ -50,49 +50,48 @@ impl<'a> Scanner<'a> {
             '-' => Some(Ok(TokenType::Minus)),
             '+' => Some(Ok(TokenType::Plus)),
             '=' => {
-                if self.match_current_char('=') {
+                if self.match_current_char_next('=') {
                     Some(Ok(TokenType::EqualEqual))
                 } else {
                     Some(Ok(TokenType::Equal))
                 }
             }
             '!' => {
-                if self.match_current_char('=') {
+                if self.match_current_char_next('=') {
                     Some(Ok(TokenType::BangEqual))
                 } else {
                     Some(Ok(TokenType::Bang))
                 }
             }
             '>' => {
-                if self.match_current_char('=') {
+                if self.match_current_char_next('=') {
                     Some(Ok(TokenType::GreaterEqual))
                 } else {
                     Some(Ok(TokenType::Greater))
                 }
             }
             '<' => {
-                if self.match_current_char('=') {
+                if self.match_current_char_next('=') {
                     Some(Ok(TokenType::LessEqual))
                 } else {
                     Some(Ok(TokenType::Less))
                 }
             }
             '"' => Some(self.scan_string()),
-            '/' => {
-                if !self.is_comment() {
-                    return Some(Ok(TokenType::Slash));
-                }
-                None
-            }
+            '/' => match self.is_comment() {
+                Ok(is_comment) if !is_comment => return Some(Ok(TokenType::Slash)),
+                Err(err) => Some(Err(err)),
+                _ => None,
+            },
             '&' => {
-                if self.match_current_char('&') {
+                if self.match_current_char_next('&') {
                     Some(Ok(TokenType::And))
                 } else {
                     Some(Ok(TokenType::Equal))
                 }
             }
             '|' => {
-                if self.match_current_char('|') {
+                if self.match_current_char_next('|') {
                     Some(Ok(TokenType::Or))
                 } else {
                     Some(Ok(TokenType::Equal))
@@ -136,48 +135,59 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    fn is_comment(&mut self) -> bool {
-        // handle one line comments
-        if self.match_current_char('/') {
-            while !self.is_eof() {
-                if self.peek_current() == '\n' {
-                    break;
-                }
-                let _advance = self.next_char();
-            }
-            // handle multi line comments
-        } else if self.match_current_char('*') {
-            while !self.is_eof() {
-                if self.peek_current() == '*' && self.peek_next() == '/' {
-                    let _asterisk = self.next_char();
-                    let _slash = self.next_char();
-                    break;
-                }
-                if self.peek_current() == '\n' {
-                    self.line += 1;
-                    self.lexeme_pos_current_line = 1;
-                }
-                let _advance = self.next_char();
-            }
+    fn is_comment(&mut self) -> Result<bool, ScanError> {
+        if self.match_current_char_next('/') {
+            self.scan_one_line_comment();
+        } else if self.match_current_char_next('*') {
+            self.scan_multi_line_comment()?
         } else {
-            return false;
+            return Ok(false);
         }
 
-        true
+        Ok(true)
+    }
+
+    fn scan_one_line_comment(&mut self) {
+        while !self.is_eof() {
+            if self.peek_current() == Some('\n') {
+                break;
+            }
+            let _char = self.next_char();
+        }
+    }
+
+    fn scan_multi_line_comment(&mut self) -> Result<(), ScanError> {
+        while !self.is_eof() {
+            if self.peek_current() == Some('*') && self.peek_next() == Some('/') {
+                let _asterisk = self.next_char();
+                let _slash = self.next_char();
+                return Ok(());
+            } else if self.peek_current() == Some('\n') {
+                self.line += 1;
+                self.lexeme_pos_current_line = 1;
+            }
+
+            let _char = self.next_char();
+        }
+
+        return Err(ScanError::UnterminatedMultiLineComment {
+            line: self.line,
+            column: self.lexeme_pos_current_line,
+        });
     }
 
     fn scan_ident(&mut self) -> TokenType {
         // idt that i can get ScanError from defining a var
         while !self.is_eof() {
-            if !self.peek_current().is_alphabetic()
+            if let Some(char) = self.peek_current() && !char.is_alphabetic()
             // whitespaces are not considered as alphabetic, and also '_'
-            && self.peek_current() != '_'
+            && char != '_'
             // can't get "1_var" as ident cuz scan_num() called first
-            && !self.peek_current().is_numeric()
+            && !char.is_numeric()
             {
                 break;
             }
-            let _advance = self.next_char();
+            let _char = self.next_char();
         }
 
         let lexeme =
@@ -212,15 +222,15 @@ impl<'a> Scanner<'a> {
     fn scan_num(&mut self) -> Result<TokenType, ScanError> {
         let mut dot_found_once = false;
         while !self.is_eof() {
-            if self.peek_current().is_numeric() {
-                let _advance = self.next_char();
+            if matches!(self.peek_current(), Some(char) if char.is_numeric()) {
+                let _digit = self.next_char();
                 continue;
-            } else if self.peek_current().is_whitespace()
-                || self.peek_current() == ';'
-                || self.peek_current() == ')'
+            } else if matches!(self.peek_current(), Some(char) if char.is_whitespace())
+                || self.peek_current() == Some(';')
+                || self.peek_current() == Some(')')
             {
                 break;
-            } else if !dot_found_once && self.peek_current() == '.' {
+            } else if !dot_found_once && self.peek_current() == Some('.') {
                 dot_found_once = true;
                 let _dot = self.next_char();
                 continue;
@@ -237,14 +247,15 @@ impl<'a> Scanner<'a> {
 
     fn scan_string(&mut self) -> Result<TokenType, ScanError> {
         while !self.is_eof() {
-            if self.peek_current() == '"' {
+            if self.peek_current() == Some('"') {
                 break;
             }
             // support for multiline
-            if self.peek_current() == '\n' {
+            if self.peek_current() == Some('\n') {
                 self.line += 1;
             }
-            let _advance = self.next_char();
+
+            let _char = self.next_char();
         }
 
         // needed cuz i'll advance char on next line, if not then out of bend
@@ -261,16 +272,15 @@ impl<'a> Scanner<'a> {
     }
 
     // peek will not consume/increment current char/char index like next_char
-    fn peek_current(&self) -> char {
-        assert!(!self.is_eof());
-        self.source[self.current_char_indx]
+    fn peek_current(&self) -> Option<char> {
+        self.source.get(self.current_char_indx).copied()
     }
 
-    fn peek_next(&self) -> char {
-        self.source[self.current_char_indx + 1]
+    fn peek_next(&self) -> Option<char> {
+        self.source.get(self.current_char_indx + 1).copied()
     }
 
-    // the returned  previous char
+    // the returned previous char
     fn next_char(&mut self) -> char {
         let character = self.source[self.current_char_indx];
         self.current_char_indx += 1;
@@ -279,7 +289,7 @@ impl<'a> Scanner<'a> {
     }
 
     // you did return previews char and advance current_char_indx
-    fn match_current_char(&mut self, expected: char) -> bool {
+    fn match_current_char_next(&mut self, expected: char) -> bool {
         // if didn't handle eof, i'll get out of bound index
         if self.is_eof() {
             return false;
@@ -399,9 +409,7 @@ mod test {
     #[test]
     fn scan_multiline_comment() {
         // if didn't handle end of line i'll get out of bend (it keep searching for \n)
-        let _ = scan("/* multiline\n comment */");
-
-        let tokens = scan("/* multiline\n comment */").unwrap();
+        let tokens = scan("/* multiline\ncomment */").unwrap();
         assert_eq!(tokens[0].get_token_type(), TokenType::Eof);
     }
 
@@ -451,6 +459,12 @@ mod test {
     fn error_scan_garbage_num() {
         let scan_error = scan("10.10oo");
         assert_matches!(scan_error, Err(ScanError::ExpectedDigit { .. }));
+    }
+
+    #[test]
+    fn scan_error_unterminated_multiline_comment() {
+        let scan_err = scan("/* multiline\ncomment *");
+        assert_matches!(scan_err, Err(ScanError::UnterminatedMultiLineComment { .. }));
     }
 
     #[test]

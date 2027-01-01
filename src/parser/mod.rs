@@ -661,7 +661,6 @@ mod test {
         )
     }
 
-
     #[test]
     fn error_parse_expected_closing_right_brace_for_block() {
         let parse_err = parse("{ var x = 0;");

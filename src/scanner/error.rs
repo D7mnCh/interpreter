@@ -2,6 +2,7 @@
 pub enum ScanError {
     UnexpectedLexeme { c: char, line: usize, column: usize },
     UnterminatedString { line: usize, column: usize },
+    UnterminatedMultiLineComment { line: usize, column: usize },
     ExpectedDigit { line: usize, column: usize },
 }
 
@@ -12,8 +13,15 @@ impl ScanError {
             ScanError::UnexpectedLexeme { c, line, column } => {
                 eprintln!("[Scan Error]: Unexpected lexeme \"{c:?}\" at {line}:{column}")
             }
+            // TODO fix bad ouput error
             ScanError::UnterminatedString { line, column } => {
                 eprintln!("[Scan Error]: Unterminated string, start at line {line}:{column}")
+            }
+            // TODO fix bad ouput error
+            ScanError::UnterminatedMultiLineComment { line, column } => {
+                eprintln!(
+                    "[Scan Error]: Unterminated multiline comment, start at line {line}:{column}"
+                )
             }
             ScanError::ExpectedDigit { line, column } => {
                 eprintln!("[Scan Error]: Expected digit at {line}:{column}")

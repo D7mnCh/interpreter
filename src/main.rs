@@ -26,6 +26,7 @@ fn main() -> Result<()> {
             let source = fs::read_to_string(&args[1])?;
             print_ast(&source)
         }
+        // TODO tell there command is invalid and then show help
         _ => print_help(),
     }
 
