@@ -13,11 +13,11 @@ impl ScanError {
             ScanError::UnexpectedLexeme { c, line, column } => {
                 eprintln!("[Scan Error]: Unexpected lexeme \"{c:?}\" at {line}:{column}")
             }
-            // TODO fix bad ouput error
+            // TODO fix bad output error
             ScanError::UnterminatedString { line, column } => {
                 eprintln!("[Scan Error]: Unterminated string, start at line {line}:{column}")
             }
-            // TODO fix bad ouput error
+            // TODO fix bad output error
             ScanError::UnterminatedMultiLineComment { line, column } => {
                 eprintln!(
                     "[Scan Error]: Unterminated multiline comment, start at line {line}:{column}"

@@ -3,9 +3,12 @@ use crate::scanner::token::{Token, TokenType};
 #[derive(Debug)]
 pub enum ParseError {
     ExpectedExpr { found: Token },
-    // NOTE maybe turn this variant into multiple one for custom msgs?
     ExpectedToken { expected: TokenType, found: Token },
-    // NOTE give more info, or seperate to multiple variants
+    // TODO convert to Expected_something, having Invalid variant is vague
+    ExpectedBreakInsideLoop {line: usize},
+    ExpectedFuncDeclOutisdeOtherFuncDecl {line: usize},
+    ExpectedReturnInsideFuncDecl {line: usize },
+    // TODO remove this variant, repalce it with other non-vague ones
     InvalidStmt { line: usize },
 }
 
@@ -35,6 +38,15 @@ impl ParseError {
             Self::InvalidStmt { line } => {
                 eprintln!("[Parse Error] Invalid Statement at line {line}")
             }
+            Self::ExpectedBreakInsideLoop {line} =>  {
+                eprintln!("[Parse Error] at {line}, Expected break to be inside a loop")
+            },
+            Self::ExpectedFuncDeclOutisdeOtherFuncDecl {line} =>  {
+                eprintln!("[Parse Error] at {line}, nested functions declarations not allowed")
+            },
+            Self::ExpectedReturnInsideFuncDecl {line}  =>  {
+                eprintln!("[Parse Error] at {line}, exptect return to be inside a func declaration")
+            },
         }
     }
 }

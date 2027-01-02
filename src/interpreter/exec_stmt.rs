@@ -354,16 +354,6 @@ mod exec_test {
         assert_eq!(*value, LoxValue::Number(10.))
     }
 
-    // TODO port it to parser
-    // #[test]
-    // fn error_exec_while_defined_outside_while() {
-    //     // "if true {break;}" -> error
-    //     let if_stmt = Stmt::r#if(Expr::bool_liter(true), Stmt::r#break(), None);
-    //     let mut interpreter = Interpreter::default();
-    //     let error = interpreter.execute(if_stmt);
-    //     assert_eq!(error, Err(RuntimeError::BreakDefinedOutsideWhile))
-    // }
-
     #[test]
     fn error_exec_if_condition_must_be_bool() {
         // if "not true" {}

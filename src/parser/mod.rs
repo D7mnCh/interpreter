@@ -155,15 +155,15 @@ impl Parser {
             return self.if_stmt();
         } else if self.match_current_token_type_next(&[TokenType::While]) {
             return self.while_stmt();
-        } else if self.match_current_token_type_next(&[TokenType::Break]) && self.while_depth != 0 {
+        } else if self.match_current_token_type_next(&[TokenType::Break]){
             return self.break_stmt();
         } else if self.match_current_token_type_next(&[TokenType::Continue])
             && self.while_depth != 0
         {
             return self.continue_stmt();
-        } else if self.match_current_token_type_next(&[TokenType::Func]) && self.func_depth == 0 {
+        } else if self.match_current_token_type_next(&[TokenType::Func]) {
             return self.func_decl();
-        } else if self.match_current_token_type_next(&[TokenType::Return]) && self.func_depth == 1 {
+        } else if self.match_current_token_type_next(&[TokenType::Return]) {
             return self.return_stmt();
         }
 
@@ -204,6 +204,10 @@ impl Parser {
     }
 
     fn break_stmt(&mut self) -> Result<Stmt, ParseError> {
+        if self.while_depth == 0 {
+            return Err(ParseError::ExpectedBreakInsideLoop { line: self.peek_current_token().get_line() });
+        }
+
         if !self.match_current_token_type_next(&[TokenType::Semicolon]) {
             return Err(ParseError::ExpectedToken {
                 expected: TokenType::Semicolon,
@@ -281,6 +285,10 @@ impl Parser {
     // NOTE procedure (func that returns nothing)
     // NOTE define a func/procedure as "foo :: (x,y) {...}", don't know about proc
     fn func_decl(&mut self) -> Result<Stmt, ParseError> {
+        if self.func_depth != 0 {
+            return Err(ParseError::ExpectedFuncDeclOutisdeOtherFuncDecl {line: self.peek_current_token().get_line()});
+        }
+
         self.func_depth += 1;
 
         if !self.match_current_token_type_next(&[TokenType::Identifier]) {
@@ -337,6 +345,10 @@ impl Parser {
     }
 
     fn return_stmt(&mut self) -> Result<Stmt, ParseError> {
+        if self.func_depth != 1 {
+            return Err(ParseError::ExpectedReturnInsideFuncDecl {line: self.peek_current_token().get_line()});
+        }
+
         let expr = self.expr_stmt()?;
         Ok(Stmt::r#return(expr))
     }
@@ -562,6 +574,7 @@ impl From<TokenType> for UnaryOp {
     }
 }
 
+// TODO should test also metatadata instead of match on a pattern
 #[cfg(test)]
 mod test {
     use super::error::ParseError;
@@ -641,10 +654,8 @@ mod test {
         assert_eq!(ast[1], while_stmt); // ast
     }
 
-    // TODO swap error_parse to parse_error func_name -.-
-
     #[test]
-    fn error_parse_expected_ident_var_declaration() {
+    fn parse_error_expected_ident_var_declaration() {
         let parse_err = parse("var 3901");
         assert_matches!(
             parse_err,
@@ -653,7 +664,7 @@ mod test {
     }
 
     #[test]
-    fn error_parse_expected_equal_after_ident_var_declaration() {
+    fn parse_error_expected_equal_after_ident_var_declaration() {
         let parse_err = parse("var x >= 10");
         assert_matches!(
             parse_err,
@@ -662,7 +673,7 @@ mod test {
     }
 
     #[test]
-    fn error_parse_expected_closing_right_brace_for_block() {
+    fn parse_error_expected_closing_right_brace_for_block() {
         let parse_err = parse("{ var x = 0;");
         assert_matches!(
             parse_err,
@@ -671,7 +682,17 @@ mod test {
     }
 
     #[test]
-    fn expected_closing_right_paren_for_block() {
+    fn parse_error_defining_break_outside_loop() {
+        let parse_err = parse("if true {break;}");
+        assert_matches!(parse_err, Err(ParseError::ExpectedBreakInsideLoop {..}))
+    }
+
+    // TODO
+    #[test]
+    fn parse_error_defining_return_outside_func() {}
+
+    #[test]
+    fn parse_errro_expected_closing_right_paren_for_block() {
         let parse_err = parse("var x = (-10 + 10");
         assert_matches!(
             parse_err,
@@ -680,7 +701,7 @@ mod test {
     }
 
     #[test]
-    fn error_parse_invalid_stmt() {
+    fn parse_error_invalid_stmt() {
         let parse_err = parse("10 x lol");
         assert_matches!(parse_err, Err(ParseError::InvalidStmt { .. }));
 
