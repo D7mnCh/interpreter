@@ -14,7 +14,7 @@ pub enum Expr {
     Unary { op: UnaryOp, right: Box<Expr> },
     Binary { left: Box<Expr>, op: BinaryOp, right: Box<Expr> },
     Grouping(Box<Expr>), // ( )
-    // TODO test
+    // TODO test eval
     FuncCall { expr: Box<Expr>, args: Vec<Expr> },
 }
 

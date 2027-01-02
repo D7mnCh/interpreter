@@ -8,24 +8,25 @@ pub enum Stmt {
     VarDecl { var_name: String, expr: Expr },
     ReAssing { var_name: String, expr: Expr },
     Block(Vec<Stmt>),
+    // TODO elif stmt
     If { condition_expr: Expr, stmt: Box<Stmt>, else_stmt: Option<Box<Stmt>> },
     While { condition_expr: Expr, stmt: Box<Stmt> },
     Break,
     Continue,
-    // TODO test
+    // TODO test exec
     // TODO std api
     FuncDecl { name: String, params: Vec<String>, body: Box<Stmt> },
-    FuncCallStmt { func_call_expr: Expr },
+    FuncCall { func_call_expr: Expr },
     Return(Expr),
 }
 
 impl Stmt {
-    pub fn func_decl(name: String, params: Vec<String>, body: Stmt) -> Stmt {
-        Stmt::FuncDecl { name, params, body: Box::new(body) }
+    pub fn func_decl(name: &str, params: Vec<&str>, body: Stmt) -> Stmt {
+        Stmt::FuncDecl { name: name.to_owned(), params: params.into_iter().map(|param| param.to_owned()).collect(), body: Box::new(body) }
     }
 
-    pub fn func_call_stmt(func_call_expr: Expr) -> Stmt {
-        Stmt::FuncCallStmt { func_call_expr }
+    pub fn func_call(func_call_expr: Expr) -> Stmt {
+        Stmt::FuncCall { func_call_expr }
     }
 
     pub fn r#return(expr: Expr) -> Stmt {

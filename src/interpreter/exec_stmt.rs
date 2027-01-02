@@ -104,7 +104,7 @@ impl Interpreter {
                 Ok(ControlFlow::Continue)
             }
 
-            Stmt::FuncCallStmt { func_call_expr } => {
+            Stmt::FuncCall { func_call_expr } => {
                 let _ = self.evaluate(func_call_expr)?;
                 Ok(ControlFlow::Continue)
             }

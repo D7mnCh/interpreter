@@ -3,7 +3,7 @@ set of rules (grammar) used by parser as valid language syntax, represented as _
 program        → func_decl* EOF ;
 
 statement      → VarDecl | printStmt | reAssignment | block | IfStmt
-               | break | whileLoop | continue | funcDecl | FuncCallStmt | return ;
+                  | break | whileLoop | continue | funcDecl | FuncCallStmt | return ;
 VarDecl        → "var" IDENTIFIAR  '=' expression ';' ;
 IfStmt         → "if" expression statement ( "else" statement )? ;
 whileLoop      → "while" expression statement ;
@@ -145,6 +145,7 @@ impl Parser {
             && self.peek_next_token().get_token_type() == TokenType::Equal
         {
             return self.re_assignment();
+            // can get func_call_expr with precedency (begin parsing at self.expr() instead of self.stmt())
         } else if self.peek_current_token().get_token_type() == TokenType::Identifier
             && self.peek_next_token().get_token_type() == TokenType::LeftParen
         {
@@ -298,6 +299,7 @@ impl Parser {
             });
         }
 
+        // to_owend() to prevent self.prev_token() having no owner
         let func_name = self.prev_token().get_lexeme().to_owned();
 
         if !self.match_current_token_type_next(&[TokenType::LeftParen]) {
@@ -307,9 +309,9 @@ impl Parser {
             });
         }
 
-        let params_as_tokens = self.func_parameters()?;
-        let params_as_string =
-            params_as_tokens.into_iter().map(|ident| ident.get_lexeme().to_owned()).collect();
+        let params_as_tokens: Vec<Token> = self.func_parameters()?;
+        let params_as_string: Vec<&str> =
+            params_as_tokens.iter().map(|ident| ident.get_lexeme()).collect();
 
         if !self.match_current_token_type_next(&[TokenType::RightParen]) {
             return Err(ParseError::ExpectedToken {
@@ -322,7 +324,7 @@ impl Parser {
 
         self.func_depth -= 1;
 
-        Ok(Stmt::func_decl(func_name, params_as_string, body))
+        Ok(Stmt::func_decl(&func_name, params_as_string, body))
     }
 
     // TODO errors
@@ -355,7 +357,7 @@ impl Parser {
 
     fn func_call_stmt(&mut self) -> Result<Stmt, ParseError> {
         let func_call_expr = self.expr_stmt()?;
-        Ok(Stmt::FuncCallStmt { func_call_expr })
+        Ok(Stmt::FuncCall { func_call_expr })
     }
 
     fn expr(&mut self) -> Result<Expr, ParseError> {
@@ -575,6 +577,7 @@ impl From<TokenType> for UnaryOp {
 }
 
 // TODO should test also metatadata instead of match on a pattern
+// NOTE writing tests is teduis, use llm, or, impl from trait to expr and stmt, or even impl a macro :D(or maybe not...)
 #[cfg(test)]
 mod test {
     use super::error::ParseError;
@@ -649,9 +652,52 @@ mod test {
             "x",
             Expr::binary(Expr::ident("x"), BinaryOp::Add, Expr::num_liter(1.)),
         );
-        let while_stmt: Stmt = Stmt::r#while(while_condition, while_body);
+        let while_stmt = Stmt::r#while(while_condition, while_body);
 
         assert_eq!(ast[1], while_stmt); // ast
+    }
+
+    #[test]
+    fn parse_func_decl() {
+        let ast = parse("func hello() print \"Hello\";").unwrap();
+
+        let body = Stmt::print(Expr::string_liter("\"Hello\""));
+        let expt_stmt = Stmt::func_decl("hello", Vec::new(),body );
+
+        assert_eq!(ast[0], expt_stmt)
+    }
+
+    #[test]
+    fn parse_return_keyword() {
+        let ast = parse("func return_10(x) if x == 10 {return 10;}").unwrap();
+
+        let body: Stmt = Stmt::r#if(
+            Expr::binary(Expr::ident("x"), BinaryOp::EqEq, Expr::num_liter(10.)),
+            Stmt::Block(vec![Stmt::Return(Expr::num_liter(10.))]),
+            None,
+        );
+        let expt_stmt = Stmt::func_decl("return_10", vec!["x"],body );
+
+        assert_eq!(ast[0], expt_stmt)
+    }
+
+    #[test]
+    fn parse_func_call_expr() {
+        let ast = parse("var x = vas();").unwrap();
+
+        let func_call_expr =  Expr::func_call(Expr::ident("vas"), Vec::new());
+        let expected_stmt = Stmt::var_decl("x", func_call_expr);
+
+        assert_eq!(ast[0], expected_stmt)
+    }
+
+    #[test]
+    fn parse_func_call_stmt() {
+        let ast = parse("vas();").unwrap();
+
+        let expected_stmt =  Stmt::func_call(Expr::func_call(Expr::ident("vas"), Vec::new()));
+
+        assert_eq!(ast[0], expected_stmt)
     }
 
     #[test]
@@ -687,9 +733,17 @@ mod test {
         assert_matches!(parse_err, Err(ParseError::ExpectedBreakInsideLoop {..}))
     }
 
-    // TODO
     #[test]
-    fn parse_error_defining_return_outside_func() {}
+    fn parse_error_defining_return_outside_func() {
+        let parse_err = parse("if true {return;}");
+        assert_matches!(parse_err, Err(ParseError::ExpectedReturnInsideFuncDecl {..}))
+    }
+
+    #[test]
+    fn parse_error_nested_func_decl() {
+        let parse_err = parse("func foo() {func fii() {} }");
+        assert_matches!(parse_err, Err(ParseError::ExpectedFuncDeclOutisdeOtherFuncDecl {..}))
+    }
 
     #[test]
     fn parse_errro_expected_closing_right_paren_for_block() {

@@ -24,7 +24,7 @@ impl Token {
         self.token_type.clone()
     }
 
-    pub fn get_lexeme(&self) -> &String {
+    pub fn get_lexeme(&self) -> &str {
         &self.lexeme
     }
 

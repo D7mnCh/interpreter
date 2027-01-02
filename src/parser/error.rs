@@ -4,7 +4,6 @@ use crate::scanner::token::{Token, TokenType};
 pub enum ParseError {
     ExpectedExpr { found: Token },
     ExpectedToken { expected: TokenType, found: Token },
-    // TODO convert to Expected_something, having Invalid variant is vague
     ExpectedBreakInsideLoop {line: usize},
     ExpectedFuncDeclOutisdeOtherFuncDecl {line: usize},
     ExpectedReturnInsideFuncDecl {line: usize },
