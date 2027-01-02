@@ -26,15 +26,17 @@ fn main() -> Result<()> {
             let source = fs::read_to_string(&args[1])?;
             print_ast(&source)
         }
-        // TODO tell there command is invalid and then show help
-        _ => print_help(),
+        _ => {
+            eprintln!("Invalid argument");
+            print_help();
+        }
     }
 
     Ok(())
 }
 
 fn print_help() {
-    println!(
+    eprintln!(
         "Usage:
         cargo run <file.lox>               |-> run the interpreter from this given file
         cargo run                             |-> run the REPL
