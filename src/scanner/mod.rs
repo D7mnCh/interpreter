@@ -126,7 +126,7 @@ impl<'a> Scanner<'a> {
                     return Some(Ok(self.scan_ident()));
                 }
 
-                Some(Err(ScanError::UnexpectedLexeme {
+                Some(Err(ScanError::UnexpectedChar {
                     c,
                     line: self.line,
                     column: self.lexeme_pos_current_line,
@@ -476,7 +476,7 @@ mod test {
     #[test]
     fn error_scan_invalid_token() {
         let scan_error = scan("var x @ 10");
-        assert_matches!(scan_error, Err(ScanError::UnexpectedLexeme { .. }));
+        assert_matches!(scan_error, Err(ScanError::UnexpectedChar { c, .. }) if c == '@');
     }
 
     #[test]
